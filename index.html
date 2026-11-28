@@ -241,7 +241,7 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
   .v3d{height:62vh;min-height:360px}
 }
 @media print{#sidebar,#topbar,.no-print{display:none!important}#main{margin:0}}
-</style>
+.t-red{color:var(--red)}.t-orange{color:var(--orange)}</style>
 </head>
 <body>
 <!-- LOGIN: Invite-only · อีเมล @bhirajburi.co.th + OTP 6 หลัก -->
@@ -254,7 +254,7 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 
 <aside id="sidebar" aria-label="เมนูหลัก">
   <div class="sb-hd">
-    <div class="sb-brand"><div class="sb-mark">VRF</div><div><div class="sb-logo">PSD eNGINNo</div><div class="sb-title">3D-VRF · Summer LaSalle</div><div class="sb-sub">VRF Performance & Analytics · Ver 1.2</div></div></div>
+    <div class="sb-brand"><div class="sb-mark">VRF</div><div><div class="sb-logo">PSD eNGINNo</div><div class="sb-title">3D-VRF · Summer LaSalle</div><div class="sb-sub">VRF Performance & Analytics · Ver 1.3.1</div></div></div>
     <div class="sb-biz"><span style="font-size:18px">🏢</span><div><div class="bn">BHIRAJ BURI · Workplace</div><div class="bs">Summer LaSalle (SLS) · ระบบ VRF แยกจาก iFM</div></div></div>
   </div>
   <nav id="nav"></nav>
@@ -291,9 +291,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.3.0',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.3.1',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -1363,19 +1363,59 @@ const SEC_CTRL=[
  ['C19','ผู้ดูแลสำรอง','กำหนดผู้ดูแลสำรอง + มี README / คู่มือติดตั้ง','partial'],
  ['C20','ทดสอบเจาะระบบ','ทดสอบอัตโนมัติแล้ว (เรียก API โดยไม่ล็อกอิน, สิทธิ์ Viewer, XSS, formula) · ยังต้องสแกน/Pentest ภายนอกปีละครั้ง','partial'],
  ['C21','AI Agent','ไม่มี AI / API key ของ AI ในแอป · VRF_ML คำนวณในเบราว์เซอร์ ไม่ส่งข้อมูลออก','na']];
-const SEC_ST={done:['✅ ทำแล้ว','b-green'],partial:['◐ บางส่วน / งานต่อเนื่อง','b-yellow'],deploy:['⚙ ทำตอน Deploy','b-orange'],it:['📋 ร่วมกับ IT / DPO','b-blue'],na:['— ไม่เกี่ยว','b-gray']};
+const SEC_ST={fail:['❌ ไม่ผ่าน','b-red'],todo:['✍ รอยืนยัน','b-orange'],due:['⏰ ถึงกำหนดทบทวน','b-yellow'],done:['✅ ทำแล้ว','b-green'],partial:['◐ บางส่วน / งานต่อเนื่อง','b-yellow'],deploy:['⚙ ทำตอน Deploy','b-orange'],it:['📋 ร่วมกับ IT / DPO','b-blue'],na:['— ไม่เกี่ยว','b-gray']};
+
+/* ข้อไหนระบบตรวจเองได้ (posture จาก server) · ข้อไหนต้องให้คนยืนยัน · ต้องทำซ้ำทุกกี่วัน */
+const SEC_META={
+ C01:{auto:['C01'],man:'เปิด Secret scanning + Push protection ใน GitHub repo แล้ว'},
+ C03:{auto:['C03'],man:'เปิด 2-Step / Passkey (Google) และ 2FA (GitHub) แล้ว'},
+ C04:{auto:['C04','C04b']},C05:{auto:['C05']},C06:{auto:['C06']},C07:{auto:['C07']},
+ C08:{auto:['C08'],man:'ทบทวนรายชื่อผู้ใช้ · ปิดสิทธิ์คนที่ลาออก/ย้ายงานแล้ว',every:90},
+ C09:{auto:['C09'],man:'ตรวจ Drive › แชร์แล้ว — ไม่พบการแชร์ออกนอกองค์กร',every:90},
+ C11:{auto:['C11']},C13:{auto:['C13','ALERT']},
+ C14:{auto:['C14'],man:'ทดสอบเปิด/กู้คืนไฟล์ backup แล้ว',every:90},
+ C15:{man:'มีชุดทดสอบแยก (สำเนา Apps Script + Sheet) ไว้ลองก่อนขึ้นจริง'},
+ C16:{man:'สร้าง GitHub Release / tag ของเวอร์ชันนี้ + จดเลข Deployment version แล้ว',ver:true},
+ C17:{man:'ลง Data inventory ร่วมกับ DPO แล้ว',every:365},
+ C18:{man:'ลงทะเบียนแอปกับ IT แล้ว',every:365},
+ C19:{man:'กำหนดผู้ดูแลสำรอง (ระบุชื่อในหมายเหตุ)',need:true},
+ C20:{man:'ทดสอบบนระบบจริง / Pentest แล้ว',every:365}};
+let SEC_LIVE=null;   // {posture, attest} จาก server
+function secRowStatus(c){
+  const m=SEC_META[c[0]],L=SEC_LIVE;if(!m||!L)return{st:c[3]};
+  const chk=(m.auto||[]).map(id=>(L.posture.checks||[]).find(x=>x.id===id)).filter(Boolean),a=L.attest[c[0]];
+  const fail=chk.some(x=>x.ok==='fail'),warn=chk.some(x=>x.ok==='warn');
+  let age=null,aOk=false;if(a){age=(Date.now()-Date.parse(a.at))/864e5;aOk=(!m.every||age<=m.every)&&(!m.ver||a.ver===APP.ver)}
+  let st;
+  if(fail)st='fail';else if(m.man&&!a)st=c[3]==='it'?'it':'todo';else if(m.man&&!aOk)st='due';else if(warn)st='partial';else st='done';
+  return{st,chk,a,aOk,age,m};
+}
 VIEWS.security=root=>{if(!can('sec')){root.innerHTML=head('🛡 Security & Audit','')+'<div class="alert a-warn">เฉพาะ Admin</div>';return}const pol=AUTH.policy||{};
   root.innerHTML=head('🛡 Security & Audit','เตรียมตามประกาศนโยบาย Cyber Security ของ IT (GP-002-2026) — ตารางด้านล่างคือการควบคุมที่ระบบนี้ทำไว้ ใช้ส่งให้ IT ตรวจเทียบกับข้อกำหนดจริง','')+
   `<div id="ids"></div><div class="grid-2"><div class="card"><div class="card-t">⏱ นโยบาย Session</div><div class="form-grid"><div class="fg"><label class="fl">ออกจากระบบเมื่อไม่ใช้งาน (นาที)</label><input class="fc" type="number" id="sp-idle" min="5" max="120" value="${esc(pol.idleMin||30)}"></div><div class="fg"><label class="fl">อายุ Session สูงสุด (ชั่วโมง)</label><input class="fc" type="number" id="sp-max" min="1" max="8" value="${esc(pol.maxHours||8)}"></div></div>
     <div class="modal-f"><button class="btn btn-danger btn-sm" id="sp-all">⏻ ออกจากระบบทุกเครื่อง (ทุกผู้ใช้)</button><button class="btn btn-primary btn-sm" id="sp-save">💾 บันทึก</button></div></div>
    <div class="card"><div class="card-t">🔑 API key อุปกรณ์ (BMS / IoT)</div><div class="small muted">ใช้กับ action <span class="tag">ingest</span> เท่านั้น · แสดงครั้งเดียวตอนสร้าง · เก็บเป็น hash ที่ Server</div><div id="sp-key" style="margin:10px 0"></div><button class="btn btn-ghost btn-sm" id="sp-rot" ${online()?'':'disabled'}>↻ สร้าง / หมุน API key ใหม่</button>${online()?'':'<div class="note">ใช้ได้เมื่อเชื่อม Google Sheets</div>'}</div></div>
-  <div class="card mb"><div class="card-t"><span>eNGINNo Cyber-Security Checklist C01–C21 · 3D-VRF SLS (แอปนำร่อง)</span><button class="btn btn-ghost btn-sm" id="sp-xl">⬇ Excel</button></div><div class="table-wrap"><table><thead><tr><th>ข้อ</th><th>มาตรการ</th><th>สิ่งที่ทำใน 3D-VRF SLS</th><th>สถานะ</th></tr></thead><tbody>${SEC_CTRL.map(c=>`<tr><td class="mono strong">${esc(c[0])}</td><td class="strong">${esc(c[1])}</td><td class="small">${esc(c[2])}</td><td><span class="badge ${SEC_ST[c[3]][1]}">${SEC_ST[c[3]][0]}</span></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card mb"><div class="card-t"><span>eNGINNo Cyber-Security Checklist C01–C21 · 3D-VRF SLS <span id="sp-sum" class="small muted"></span></span><span class="tbar" style="margin:0"><button class="btn btn-ghost btn-ic" id="sp-re" title="ตรวจใหม่">⟳</button><button class="btn btn-ghost btn-sm" id="sp-xl">⬇ Excel</button></span></div><div class="table-wrap"><table><thead><tr><th>ข้อ</th><th>มาตรการ</th><th>สิ่งที่ทำใน 3D-VRF SLS</th><th>สถานะ</th></tr></thead><tbody id="sp-ck"></tbody></table></div></div>
   <div class="card"><div class="card-t"><span>📜 Audit log</span><span class="tbar" style="margin:0"><input class="search" id="au-q" placeholder="ค้นหา อีเมล / action…" style="min-width:220px"><button class="btn btn-ghost btn-sm" id="au-xl">⬇ Excel</button><button class="btn btn-ghost btn-ic" id="au-re">⟳</button></span></div><div class="table-wrap" style="max-height:480px;overflow:auto"><table><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>Action</th><th>รายละเอียด</th></tr></thead><tbody id="au-tb"><tr><td colspan="4" class="empty">กำลังโหลด…</td></tr></tbody></table></div></div>`;
   idsRender();
+  const ckDraw=()=>{const L=SEC_LIVE;$('#sp-sum').textContent=L?`· ระบบตรวจอัตโนมัติ ${L.posture.pass}/${L.posture.total} ผ่าน · ${new Date().toLocaleTimeString('th-TH',{hour12:false})}`:(online()?'· กำลังตรวจ…':'· โหมดสาธิต (สถานะตัวอย่าง)');
+    $('#sp-ck').innerHTML=SEC_CTRL.map(c=>{const r=secRowStatus(c),S=SEC_ST[r.st]||SEC_ST.partial;let ex='';
+      if(r.chk)ex+=r.chk.map(x=>`<div class="small ${x.ok==='fail'?'t-red':'muted'}">🔎 ${x.ok==='pass'?'✓':x.ok==='fail'?'✗':'!'} ${esc(x.note)}</div>`).join('');
+      if(r.a)ex+=`<div class="small ${r.aOk?'muted':'t-orange'}">✍ ${esc(r.a.by.split('@')[0])} · ${esc(new Date(r.a.at).toLocaleDateString('th-TH'))}${r.a.note?' · '+esc(r.a.note):''}${r.m&&r.m.every&&!r.aOk?' · ครบรอบ '+r.m.every+' วันแล้ว':''}${r.m&&r.m.ver&&r.a.ver!==APP.ver?' · ยืนยันไว้ที่ v'+esc(r.a.ver):''}</div>`;
+      const btn=SEC_LIVE&&r.m&&r.m.man?`<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" data-at="${esc(c[0])}">${r.a?'↻ ยืนยันอีกครั้ง':'✍ ยืนยันว่าทำแล้ว'}</button>${r.a?` <button class="btn btn-ghost btn-sm" data-clr="${esc(c[0])}" title="ยกเลิกการยืนยัน">✕</button>`:''}</div>`:'';
+      return `<tr><td class="mono strong">${esc(c[0])}</td><td class="strong">${esc(c[1])}</td><td class="small">${esc(c[2])}${r.m&&r.m.man?`<div class="small" style="margin-top:3px">☐ ${esc(r.m.man)}${r.m.every?' (ทุก '+r.m.every+' วัน)':''}</div>`:''}</td><td style="min-width:210px"><span class="badge ${S[1]}">${S[0]}</span>${ex}${btn}</td></tr>`}).join('');
+    document.querySelectorAll('[data-at]').forEach(b=>b.onclick=async()=>{const id=b.dataset.at,m=SEC_META[id];
+      const note=prompt(`${id} · ${m.man}\n\nหมายเหตุ / หลักฐาน${m.need?' (จำเป็น)':' (ไม่บังคับ)'}:`,(SEC_LIVE.attest[id]||{}).note||'');if(note===null)return;
+      if(m.need&&!note.trim())return toast('❌ ข้อนี้ต้องระบุหมายเหตุ');
+      try{const j=await gas('secAttest',{id,note:note.slice(0,200),ver:APP.ver});SEC_LIVE.attest=j.attest||{};ckDraw();toast('✅ บันทึกการยืนยัน '+id)}catch(e){toast('❌ '+e.message)}});
+    document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=async()=>{if(!confirm('ยกเลิกการยืนยัน '+b.dataset.clr+'?'))return;
+      try{const j=await gas('secAttest',{id:b.dataset.clr,clear:true});SEC_LIVE.attest=j.attest||{};ckDraw()}catch(e){toast('❌ '+e.message)}})};
+  const ckLoad=async()=>{if(!online()){ckDraw();return}ckDraw();try{const j=await gas('secPosture');SEC_LIVE={posture:j.posture||{checks:[]},attest:j.attest||{}}}catch(e){toast('❌ ตรวจ Checklist ไม่สำเร็จ: '+e.message)}ckDraw()};
+  ckLoad();$('#sp-re').onclick=ckLoad;
   let AU=[];const draw=()=>{const q=$('#au-q').value.toLowerCase();$('#au-tb').innerHTML=AU.filter(a=>!q||[a.email,a.action,a.detail].join(' ').toLowerCase().includes(q)).slice(0,1000).map(a=>`<tr><td class="mono small">${esc(isFinite(Date.parse(a.ts))?new Date(a.ts).toLocaleString('th-TH',{hour12:false}):a.ts)}</td><td>${esc(a.email)}</td><td><span class="badge ${/fail|lock|revoke|delete/.test(a.action)?'b-red':/login\.ok/.test(a.action)?'b-green':'b-gray'}">${esc(a.action)}</span></td><td class="small">${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">ไม่มีรายการ</td></tr>'};
   const load=async()=>{try{const j=await api('audit',{limit:2000});AU=j.rows||[];draw()}catch(e){$('#au-tb').innerHTML=`<tr><td colspan="4" class="empty">❌ ${esc(e.message)}</td></tr>`}};load();
   $('#au-q').oninput=draw;$('#au-re').onclick=load;$('#au-xl').onclick=()=>exportXlsx('VRF_Audit',[['ts','email','action','detail']].concat(AU.map(a=>[a.ts,a.email,a.action,a.detail])));
-  $('#sp-xl').onclick=()=>exportXlsx('VRF_Security_Checklist',[['ข้อ','มาตรการ','สิ่งที่ทำ','สถานะ']].concat(SEC_CTRL.map(c=>[c[0],c[1],c[2],SEC_ST[c[3]][0]])));
+  $('#sp-xl').onclick=()=>exportXlsx('VRF_Security_Checklist',[['ข้อ','มาตรการ','สิ่งที่ทำ','สถานะ','ระบบตรวจ','ผู้ยืนยัน']].concat(SEC_CTRL.map(c=>{const r=secRowStatus(c);return[c[0],c[1],c[2],(SEC_ST[r.st]||SEC_ST.partial)[0],(r.chk||[]).map(x=>x.note).join(' | '),r.a?r.a.by+' '+r.a.at+' '+r.a.note:'']})));
   $('#sp-save').onclick=async()=>{const idle=clamp(Math.round(+$('#sp-idle').value||30),5,120),mx=clamp(Math.round(+$('#sp-max').value||8),1,8);
     try{if(online())await gas('policySave',{idleMin:idle,maxHours:mx});else{D.settings.idleMin=idle;saveD();audit('policy.save','idle '+idle+' max '+mx)}AUTH.policy.idleMin=idle;AUTH.policy.maxHours=mx;SS.set('sess',Object.assign(SS.get('sess',{}),{policy:AUTH.policy}));toast('✅ บันทึกนโยบายแล้ว')}catch(e){toast('❌ '+e.message)}};
   $('#sp-all').onclick=async()=>{if(!confirm('ยกเลิก Session ของผู้ใช้ทุกคนทุกเครื่อง (รวมตัวคุณ)?'))return;try{await api('logoutAll');logout('ยกเลิก Session ทั้งหมดแล้ว — เข้าสู่ระบบใหม่')}catch(e){toast('❌ '+e.message)}};
