@@ -254,7 +254,7 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 
 <aside id="sidebar" aria-label="เมนูหลัก">
   <div class="sb-hd">
-    <div class="sb-brand"><div class="sb-mark">VRF</div><div><div class="sb-logo">PSD eNGINNo</div><div class="sb-title">3D-VRF · Summer LaSalle</div><div class="sb-sub">VRF Performance & Analytics · Ver 1.3.1</div></div></div>
+    <div class="sb-brand"><div class="sb-mark">VRF</div><div><div class="sb-logo">PSD eNGINNo</div><div class="sb-title">3D-VRF · Summer LaSalle</div><div class="sb-sub">VRF Performance & Analytics · Ver 1.3.2</div></div></div>
     <div class="sb-biz"><span style="font-size:18px">🏢</span><div><div class="bn">BHIRAJ BURI · Workplace</div><div class="bs">Summer LaSalle (SLS) · ระบบ VRF แยกจาก iFM</div></div></div>
   </div>
   <nav id="nav"></nav>
@@ -291,9 +291,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.3.1',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.3.2',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -1216,6 +1216,7 @@ const IDS_RULES=[
  ['otp.globalflood','ทั้งระบบขอ OTP เกิน 60 อีเมล/ชม. (ทำให้โควตาอีเมลหมด)','เปิด Shield (จำกัด 1 ครั้ง/15 นาที, 15 อีเมล/ชม.)'],
  ['priv.denied / priv.escalation','ผู้ใช้ส่งคำขอเกินสิทธิ์บทบาท (หน้าเว็บปกติไม่ส่ง) · ครบ 3 ครั้ง/10 นาที = วิกฤต','ปฏิเสธ · ครบ 3 ครั้งตัดทุก session ของผู้ใช้ + แจ้งเจ้าของบัญชี'],
  ['inject.xss / inject.formula','ข้อมูลที่ส่งมามี <script>, onerror=, javascript:, =IMPORTXML(), =HYPERLINK(), cmd| …','ไม่บันทึก · ครบ 3 ครั้ง/ชม. ตัด session'],
+ ['inject.client','หน้าเว็บบล็อกข้อมูลอันตรายไว้ก่อนส่ง (ด่านแรก) แล้วรายงาน server (ปานกลาง)','ไม่ถึงฐานข้อมูล · ไม่นับเป็นการโจมตีซ้ำ (อาจพิมพ์ผิดโดยสุจริต) · ถ้าเกิดบ่อยจากคนเดิม ให้ตรวจสอบ'],
  ['ingest.badkey','อุปกรณ์ / Gateway ใช้ API key ผิด ≥5 ครั้ง/10 นาที','ปฏิเสธ · แจ้ง Admin'],
  ['login.newdevice','เข้าสู่ระบบจากเบราว์เซอร์/อุปกรณ์ที่ไม่เคยใช้','แจ้งเจ้าของบัญชีทางอีเมล'],
  ['client.csp','เบราว์เซอร์บล็อกสคริปต์หรือการส่งข้อมูลไปเว็บอื่น (CSP violation)','บล็อกโดยเบราว์เซอร์ · แจ้ง Admin'],
@@ -1253,12 +1254,15 @@ let _cspN=0;document.addEventListener('securitypolicyviolation',e=>{if(!AUTH.use
   if(online())gas('secReport',{kind:'csp',detail:d}).catch(()=>{});else demoSec('client.csp','high',AUTH.user.email,'เบราว์เซอร์บล็อก (CSP): '+d,'บล็อกโดยเบราว์เซอร์')});
 /* ── ตรวจข้อมูลก่อนบันทึก (หน้าเว็บ) · Server ตรวจซ้ำเสมอ ── */
 function idsCheck(rows,where){let hit=null;const walk=x=>{if(hit||x==null)return;if(typeof x==='string'){if(IDS_INJ.test(x))hit=x;return}if(typeof x==='object')Object.values(x).forEach(walk)};walk(rows);
-  if(!hit)return;if(!online())demoSec(/<|javascript|on[a-z]+\s*=/i.test(hit)?'inject.xss':'inject.formula','high',AUTH.user.email,'พยายามเขียนข้อมูลอันตรายผ่าน '+where+': '+hit.slice(0,120),'ปฏิเสธ ไม่บันทึกข้อมูล');
+  if(!hit)return;if(online())gas('secReport',{kind:'inject',detail:where+': '+String(hit).slice(0,150)}).catch(()=>{});   // แจ้ง server ให้ Admin เห็นความพยายาม
+  if(!online())demoSec(/<|javascript|on[a-z]+\s*=/i.test(hit)?'inject.xss':'inject.formula','high',AUTH.user.email,'พยายามเขียนข้อมูลอันตรายผ่าน '+where+': '+hit.slice(0,120),'ปฏิเสธ ไม่บันทึกข้อมูล');
   const e=new Error('ระบบไม่บันทึก: พบข้อความที่อาจเป็นโค้ดหรือสูตรอันตราย (เช่น <script>, =IMPORTXML()) — แก้ข้อความแล้วลองใหม่');toast('🛡 '+e.message,6000);throw e}
 /* ── การ์ด IDS ในหน้า Security ── */
 const IDSF={st:'open',sev:''};
-async function idsRender(){const el=$('#ids');if(!el)return;el.innerHTML='<div class="ml-loading"><div class="spin"></div>กำลังโหลดเหตุการณ์ความปลอดภัย…</div>';
-  let st,ev;try{st=await secApi('secStatus');ev=(await secApi('secEvents',{limit:2000})).rows||[]}catch(e){el.innerHTML=`<div class="alert a-danger"><b>โหลดไม่สำเร็จ</b> ${esc(e.message)}</div>`;return}
+let IDS_GEN=0;
+async function idsRender(){const el=$('#ids');if(!el)return;const gen=++IDS_GEN;el.innerHTML='<div class="ml-loading"><div class="spin"></div>กำลังโหลดเหตุการณ์ความปลอดภัย…</div>';
+  let st,ev;try{st=await secApi('secStatus');ev=(await secApi('secEvents',{limit:2000})).rows||[]}catch(e){if(gen!==IDS_GEN||!el.isConnected)return;el.innerHTML=`<div class="alert a-danger"><b>โหลดไม่สำเร็จ</b> ${esc(e.message)}</div>`;return}
+  if(gen!==IDS_GEN||!el.isConnected){idsChip(st);return}   // มีการโหลดใหม่ซ้อน / ออกจากหน้าแล้ว → ทิ้งผลเก่า
   idsChip(st);const L=IDS_LV[st.level]||IDS_LV.normal,ld=st.lockdown||{};
   const days=[...Array(14).keys()].map(i=>dStr(Date.now()-(13-i)*864e5)),by={};ev.forEach(e=>{const d=dStr(Date.parse(e.ts));(by[d]=by[d]||{})[e.sev]=(by[d][e.sev]||0)+1});
   const types={};ev.filter(e=>Date.parse(e.ts)>Date.now()-30*864e5).forEach(e=>types[e.type]=(types[e.type]||0)+1);const topT=Object.entries(types).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -1354,7 +1358,7 @@ const SEC_CTRL=[
  ['C10','กัน XSS','ทุกค่าที่แสดงผ่าน esc() · ทดสอบฉีด <img onerror> / <script> ในทุกฟิลด์แล้วไม่ทำงาน · CSP + anti-clickjacking','done'],
  ['C11','กัน Formula injection','safeCell_() เติม \' หน้าค่าที่ขึ้นต้น = + - @ ทุกการเขียนชีต','done'],
  ['C12','SRI + CSP','ไลบรารีอยู่ใน lib/ ของ repo + integrity sha384 · CSP script-src self (ไม่มี CDN) · connect-src เฉพาะ Apps Script','done'],
- ['C13','Audit log + ตรวจจับผิดปกติ','Audit: login, OTP, เปิดดูข้อมูล, แก้ไข, นำเข้า/ส่งออก, ผู้ใช้/สิทธิ์, backup · IDS 12 กฎ (สแกน API, เดา OTP, ไล่เดาอีเมล, ยกระดับสิทธิ์, XSS/สูตร, CSP) บันทึกชีต SecEvents ≥ 12 เดือน · แจ้ง Admin อีเมล/Webhook ทันที + ตอบโต้อัตโนมัติ (ล็อก / ตัด session / Shield / Lockdown)','done'],
+ ['C13','Audit log + ตรวจจับผิดปกติ','Audit: login, OTP, เปิดดูข้อมูล, แก้ไข, นำเข้า/ส่งออก, ผู้ใช้/สิทธิ์, backup · IDS 13 กฎ (สแกน API, เดา OTP, ไล่เดาอีเมล, ยกระดับสิทธิ์, XSS/สูตร, CSP) บันทึกชีต SecEvents ≥ 12 เดือน · แจ้ง Admin อีเมล/Webhook ทันที + ตอบโต้อัตโนมัติ (ล็อก / ตัด session / Shield / Lockdown)','done'],
  ['C14','Backup','backupDaily() ทุกวัน 02:00 เก็บ 14 เวอร์ชัน · ตั้ง BACKUP_FOLDER_ID เป็นโฟลเดอร์แยกได้ · ต้องทดสอบกู้คืนไตรมาสละครั้ง','partial'],
  ['C15','แยก Dev/Test','โหมดสาธิต (ไม่ใส่ GAS_URL) ใช้ข้อมูลจำลอง · แนะนำ Deployment ทดสอบแยกจาก Production','partial'],
  ['C16','Change log / rollback','เวอร์ชันในโค้ด (VER / APP.ver) + CHANGELOG.md · Apps Script ย้อน Deployment version ได้ · ควร tag release ใน GitHub','partial'],
@@ -1380,7 +1384,7 @@ const SEC_META={
  C18:{man:'ลงทะเบียนแอปกับ IT แล้ว',every:365},
  C19:{man:'กำหนดผู้ดูแลสำรอง (ระบุชื่อในหมายเหตุ)',need:true},
  C20:{man:'ทดสอบบนระบบจริง / Pentest แล้ว',every:365}};
-let SEC_LIVE=null;   // {posture, attest} จาก server
+let SEC_LIVE=null,SEC_GEN=0;   // {posture, attest} จาก server
 function secRowStatus(c){
   const m=SEC_META[c[0]],L=SEC_LIVE;if(!m||!L)return{st:c[3]};
   const chk=(m.auto||[]).map(id=>(L.posture.checks||[]).find(x=>x.id===id)).filter(Boolean),a=L.attest[c[0]];
@@ -1398,7 +1402,8 @@ VIEWS.security=root=>{if(!can('sec')){root.innerHTML=head('🛡 Security & Audit
   <div class="card mb"><div class="card-t"><span>eNGINNo Cyber-Security Checklist C01–C21 · 3D-VRF SLS <span id="sp-sum" class="small muted"></span></span><span class="tbar" style="margin:0"><button class="btn btn-ghost btn-ic" id="sp-re" title="ตรวจใหม่">⟳</button><button class="btn btn-ghost btn-sm" id="sp-xl">⬇ Excel</button></span></div><div class="table-wrap"><table><thead><tr><th>ข้อ</th><th>มาตรการ</th><th>สิ่งที่ทำใน 3D-VRF SLS</th><th>สถานะ</th></tr></thead><tbody id="sp-ck"></tbody></table></div></div>
   <div class="card"><div class="card-t"><span>📜 Audit log</span><span class="tbar" style="margin:0"><input class="search" id="au-q" placeholder="ค้นหา อีเมล / action…" style="min-width:220px"><button class="btn btn-ghost btn-sm" id="au-xl">⬇ Excel</button><button class="btn btn-ghost btn-ic" id="au-re">⟳</button></span></div><div class="table-wrap" style="max-height:480px;overflow:auto"><table><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>Action</th><th>รายละเอียด</th></tr></thead><tbody id="au-tb"><tr><td colspan="4" class="empty">กำลังโหลด…</td></tr></tbody></table></div></div>`;
   idsRender();
-  const ckDraw=()=>{const L=SEC_LIVE;$('#sp-sum').textContent=L?`· ระบบตรวจอัตโนมัติ ${L.posture.pass}/${L.posture.total} ผ่าน · ${new Date().toLocaleTimeString('th-TH',{hour12:false})}`:(online()?'· กำลังตรวจ…':'· โหมดสาธิต (สถานะตัวอย่าง)');
+  const ckDraw=()=>{const L=SEC_LIVE;if(!$('#sp-sum')||!$('#sp-ck'))return;   // ออกจากหน้านี้แล้ว
+    $('#sp-sum').textContent=L?`· ระบบตรวจอัตโนมัติ ${L.posture.pass}/${L.posture.total} ผ่าน · ${new Date().toLocaleTimeString('th-TH',{hour12:false})}`:(online()?'· กำลังตรวจ…':'· โหมดสาธิต (สถานะตัวอย่าง)');
     $('#sp-ck').innerHTML=SEC_CTRL.map(c=>{const r=secRowStatus(c),S=SEC_ST[r.st]||SEC_ST.partial;let ex='';
       if(r.chk)ex+=r.chk.map(x=>`<div class="small ${x.ok==='fail'?'t-red':'muted'}">🔎 ${x.ok==='pass'?'✓':x.ok==='fail'?'✗':'!'} ${esc(x.note)}</div>`).join('');
       if(r.a)ex+=`<div class="small ${r.aOk?'muted':'t-orange'}">✍ ${esc(r.a.by.split('@')[0])} · ${esc(new Date(r.a.at).toLocaleDateString('th-TH'))}${r.a.note?' · '+esc(r.a.note):''}${r.m&&r.m.every&&!r.aOk?' · ครบรอบ '+r.m.every+' วันแล้ว':''}${r.m&&r.m.ver&&r.a.ver!==APP.ver?' · ยืนยันไว้ที่ v'+esc(r.a.ver):''}</div>`;
@@ -1410,10 +1415,10 @@ VIEWS.security=root=>{if(!can('sec')){root.innerHTML=head('🛡 Security & Audit
       try{const j=await gas('secAttest',{id,note:note.slice(0,200),ver:APP.ver});SEC_LIVE.attest=j.attest||{};ckDraw();toast('✅ บันทึกการยืนยัน '+id)}catch(e){toast('❌ '+e.message)}});
     document.querySelectorAll('[data-clr]').forEach(b=>b.onclick=async()=>{if(!confirm('ยกเลิกการยืนยัน '+b.dataset.clr+'?'))return;
       try{const j=await gas('secAttest',{id:b.dataset.clr,clear:true});SEC_LIVE.attest=j.attest||{};ckDraw()}catch(e){toast('❌ '+e.message)}})};
-  const ckLoad=async()=>{if(!online()){ckDraw();return}ckDraw();try{const j=await gas('secPosture');SEC_LIVE={posture:j.posture||{checks:[]},attest:j.attest||{}}}catch(e){toast('❌ ตรวจ Checklist ไม่สำเร็จ: '+e.message)}ckDraw()};
+  const ckLoad=async()=>{if(!online()){ckDraw();return}ckDraw();const g=++SEC_GEN;try{const j=await gas('secPosture');if(g!==SEC_GEN)return;SEC_LIVE={posture:j.posture||{checks:[]},attest:j.attest||{}}}catch(e){toast('❌ ตรวจ Checklist ไม่สำเร็จ: '+e.message)}ckDraw()};
   ckLoad();$('#sp-re').onclick=ckLoad;
-  let AU=[];const draw=()=>{const q=$('#au-q').value.toLowerCase();$('#au-tb').innerHTML=AU.filter(a=>!q||[a.email,a.action,a.detail].join(' ').toLowerCase().includes(q)).slice(0,1000).map(a=>`<tr><td class="mono small">${esc(isFinite(Date.parse(a.ts))?new Date(a.ts).toLocaleString('th-TH',{hour12:false}):a.ts)}</td><td>${esc(a.email)}</td><td><span class="badge ${/fail|lock|revoke|delete/.test(a.action)?'b-red':/login\.ok/.test(a.action)?'b-green':'b-gray'}">${esc(a.action)}</span></td><td class="small">${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">ไม่มีรายการ</td></tr>'};
-  const load=async()=>{try{const j=await api('audit',{limit:2000});AU=j.rows||[];draw()}catch(e){$('#au-tb').innerHTML=`<tr><td colspan="4" class="empty">❌ ${esc(e.message)}</td></tr>`}};load();
+  let AU=[];const draw=()=>{if(!$('#au-tb')||!$('#au-q'))return;const q=$('#au-q').value.toLowerCase();$('#au-tb').innerHTML=AU.filter(a=>!q||[a.email,a.action,a.detail].join(' ').toLowerCase().includes(q)).slice(0,1000).map(a=>`<tr><td class="mono small">${esc(isFinite(Date.parse(a.ts))?new Date(a.ts).toLocaleString('th-TH',{hour12:false}):a.ts)}</td><td>${esc(a.email)}</td><td><span class="badge ${/fail|lock|revoke|delete/.test(a.action)?'b-red':/login\.ok/.test(a.action)?'b-green':'b-gray'}">${esc(a.action)}</span></td><td class="small">${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">ไม่มีรายการ</td></tr>'};
+  const load=async()=>{try{const j=await api('audit',{limit:2000});AU=j.rows||[];draw()}catch(e){if($('#au-tb'))$('#au-tb').innerHTML=`<tr><td colspan="4" class="empty">❌ ${esc(e.message)}</td></tr>`}};load();
   $('#au-q').oninput=draw;$('#au-re').onclick=load;$('#au-xl').onclick=()=>exportXlsx('VRF_Audit',[['ts','email','action','detail']].concat(AU.map(a=>[a.ts,a.email,a.action,a.detail])));
   $('#sp-xl').onclick=()=>exportXlsx('VRF_Security_Checklist',[['ข้อ','มาตรการ','สิ่งที่ทำ','สถานะ','ระบบตรวจ','ผู้ยืนยัน']].concat(SEC_CTRL.map(c=>{const r=secRowStatus(c);return[c[0],c[1],c[2],(SEC_ST[r.st]||SEC_ST.partial)[0],(r.chk||[]).map(x=>x.note).join(' | '),r.a?r.a.by+' '+r.a.at+' '+r.a.note:'']})));
   $('#sp-save').onclick=async()=>{const idle=clamp(Math.round(+$('#sp-idle').value||30),5,120),mx=clamp(Math.round(+$('#sp-max').value||8),1,8);
