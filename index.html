@@ -254,7 +254,7 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 
 <aside id="sidebar" aria-label="เมนูหลัก">
   <div class="sb-hd">
-    <div class="sb-brand"><div class="sb-mark">VRF</div><div><div class="sb-logo">PSD eNGINNo</div><div class="sb-title">3D-VRF · Summer LaSalle</div><div class="sb-sub">VRF Performance & Analytics · Ver 1.3.2</div></div></div>
+    <div class="sb-brand"><div class="sb-mark">VRF</div><div><div class="sb-logo">PSD eNGINNo</div><div class="sb-title">3D-VRF · Summer LaSalle</div><div class="sb-sub">VRF Performance & Analytics · Ver 1.4</div></div></div>
     <div class="sb-biz"><span style="font-size:18px">🏢</span><div><div class="bn">BHIRAJ BURI · Workplace</div><div class="bs">Summer LaSalle (SLS) · ระบบ VRF แยกจาก iFM</div></div></div>
   </div>
   <nav id="nav"></nav>
@@ -291,9 +291,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.3.2',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.4.0',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -489,7 +489,7 @@ async function gas(action,body){const url=gasUrl();if(!GAS_RE.test(url)&&!GAS_UR
   try{res=await fetch(url,{method:'POST',redirect:'follow',cache:'no-store',credentials:'omit',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,token:AUTH.token||undefined,client:navigator.userAgent.slice(0,80)},body||{}))})}
   catch(e){throw new Error(e.name==='AbortError'?'เซิร์ฟเวอร์ตอบช้าเกินไป — ลองใหม่':'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้')}finally{clearTimeout(to)}
   let j;try{j=await res.json()}catch(e){throw new Error('Web App ตอบกลับไม่ใช่ JSON — ตรวจ URL / สิทธิ์ Deploy')}
-  if(!j.ok){const er=new Error(j.error||'Request failed');er.auth=!!j.auth;if(j.auth&&!['otpReq','otpVerify'].includes(action))setTimeout(()=>logout(j.error),0);throw er}return j}
+  if(!j.ok){const er=new Error(j.error||'Request failed');er.auth=!!j.auth;if(j.auth&&!['otpReq','otpVerify','ssoRedeem'].includes(action))setTimeout(()=>logout(j.error),0);throw er}return j}
 const api=(a,b)=>online()?gas(a,b||{}):demoApi(a,b||{});
 function setSession(j){AUTH.user=j.user;AUTH.token=j.token||'';AUTH.policy=Object.assign({idleMin:30},j.policy||{});SS.set('sess',{token:AUTH.token,user:AUTH.user,policy:AUTH.policy,mode:online()?'online':'demo'});AUTH.lastAct=Date.now()}
 async function restoreSession(){const s=SS.get('sess',null);if(!s||(s.mode==='online')!==online())return false;AUTH.token=s.token;AUTH.user=s.user;AUTH.policy=s.policy||{idleMin:30};
@@ -603,7 +603,13 @@ async function enterApp(){
   if(!online()){const s=$('#tb-sync');s.textContent='☁ ยังไม่เชื่อม Sheets';s.onclick=()=>go('data')}else $('#tb-sync').onclick=async()=>{try{await loadOnline();SYS_CACHE.sig='';render()}catch(e){toast('❌ '+e.message)}};
   SYS_CACHE.sig='';ML.res=null;if(!can('sec')&&['users','security'].includes(ST.view))ST.view='dash';render();
   if(AUTH.user&&AUTH.user.role==='admin'){try{const j=await secApi('secStatus');idsChip(j);if(j.open)toast('🛡 มีเหตุการณ์ความปลอดภัยระดับสูง/วิกฤต '+j.open+' รายการที่ยังไม่ตรวจสอบ — ดูที่ Security & Audit',7000)}catch(e){}}else idsChip()}
+/* เข้าจากปุ่ม 3D VRF ใน 3D-iFM: #sso=<บัตรผ่าน> → แลก session (ไม่ต้องขอ OTP) · ลบบัตรออกจาก URL ทันที */
+async function ssoFromHash(){const m=/^#sso=([A-Za-z0-9_%.\-=]+)$/.exec(location.hash||'');if(!m)return false;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+  if(!online())return false;
+  try{const j=await api('ssoRedeem',{ticket:decodeURIComponent(m[1])});setSession(j);toast('✅ เข้าสู่ระบบผ่าน 3D-iFM');return true}catch(e){showLogin(e.message);return'shown'}}
 async function boot(){applyTheme();
+  const sso=await ssoFromHash();if(sso===true){$('#login').hidden=true;enterApp();return}if(sso==='shown')return;
   if(await restoreSession()){$('#login').hidden=true;enterApp()}else showLogin('')}
 
 /* ═════════ 3D VRF · ผังอาคาร SLS + ODU บนหลังคา ═════════ */
