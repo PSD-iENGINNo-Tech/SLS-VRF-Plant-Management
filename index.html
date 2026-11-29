@@ -300,9 +300,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.6.4',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.6.5',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -1486,20 +1486,25 @@ VIEWS.data=root=>{const st=ST.imp;
   if(st)impPreview()};
 async function handleImport(f){if(!can('imp'))return denied();if(f.size>25e6)return toast('❌ ไฟล์ใหญ่เกิน 25 MB');
   try{const r=await readFile(f),aoa=Array.isArray(r)?r:r.aoa,wb=Array.isArray(r)?null:r.wb;const out={file:f.name};
-    if(wb){['Systems','IDU'].forEach(n=>{if(!wb.Sheets[n])return;const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:true}).filter(x=>x.id&&!String(x.id).startsWith('#'));if(rows.length)out[n]=rows})}
-    try{out.read=stageReadings(wb&&wb.Sheets.Readings?XLSX.utils.sheet_to_json(wb.Sheets.Readings,{header:1,raw:true,defval:''}):aoa)}catch(e){if(!out.Systems&&!out.IDU)throw e}
+    if(wb){['Systems','IDU','Alarms','PM'].forEach(n=>{if(!wb.Sheets[n])return;const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:'',raw:true}).filter(x=>x.id&&!String(x.id).startsWith('#'));if(rows.length)out[n]=rows})}
+    try{out.read=stageReadings(wb&&wb.Sheets.Readings?XLSX.utils.sheet_to_json(wb.Sheets.Readings,{header:1,raw:true,defval:''}):aoa)}catch(e){if(!out.Systems&&!out.IDU&&!out.Alarms&&!out.PM)throw e}
     ST.imp=out;impPreview()}catch(e){toast('❌ '+e.message,6000)}}
 function impPreview(){const I=ST.imp,el=$('#dt-prev');if(!el||!I)return;const n=I.read?I.read.C.ts.length:0,bad=I.read?I.read.bad:{};
-  el.innerHTML=`<div class="alert a-info" style="margin-top:12px"><b>${esc(I.file)}</b> · Readings ที่ถูกต้อง <b>${n.toLocaleString()}</b> แถว${n?` (${dtStr(Math.min(...I.read.C.ts))} → ${dtStr(Math.max(...I.read.C.ts))} · ${new Set(I.read.C.sys).size} ระบบ)`:''}${Object.keys(bad).length?' · ข้าม: '+Object.entries(bad).map(([k,v])=>esc(k)+' '+v).join(' · '):''}${I.Systems?' · Systems '+I.Systems.length:''}${I.IDU?' · IDU '+I.IDU.length:''}</div>
+  el.innerHTML=`<div class="alert a-info" style="margin-top:12px"><b>${esc(I.file)}</b> · Readings ที่ถูกต้อง <b>${n.toLocaleString()}</b> แถว${n?` (${dtStr(Math.min(...I.read.C.ts))} → ${dtStr(Math.max(...I.read.C.ts))} · ${new Set(I.read.C.sys).size} ระบบ)`:''}${Object.keys(bad).length?' · ข้าม: '+Object.entries(bad).map(([k,v])=>esc(k)+' '+v).join(' · '):''}${I.Systems?' · Systems '+I.Systems.length:''}${I.IDU?' · IDU '+I.IDU.length:''}${I.Alarms?' · Alarms '+I.Alarms.length:''}${I.PM?' · PM '+I.PM.length:''}</div>
    ${I.read?`<div class="small muted">คอลัมน์ที่จับคู่ได้: ${Object.keys(I.read.map).map(k=>'<span class="tag">'+k+'</span>').join(' ')}</div>`:''}
-   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${I.Systems||I.IDU?`<button class="btn btn-ghost btn-sm" id="ip-reg">นำเข้าทะเบียน (รวมตาม id)</button>`:''}${n?`<button class="btn btn-primary btn-sm" id="ip-rd">นำเข้า readings ${n.toLocaleString()} แถว</button>`:''}<button class="btn btn-ghost btn-sm" id="ip-x">ยกเลิก</button></div>`;
+   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${I.Systems||I.IDU||I.Alarms||I.PM?`<button class="btn btn-ghost btn-sm" id="ip-reg">นำเข้าทะเบียน (รวมตาม id)</button>`:''}${n?`<button class="btn btn-primary btn-sm" id="ip-rd">นำเข้า readings ${n.toLocaleString()} แถว</button>`:''}<button class="btn btn-ghost btn-sm" id="ip-x">ยกเลิก</button></div>`;
   $('#ip-x').onclick=()=>{ST.imp=null;el.innerHTML=''};
   const rg=$('#ip-reg');if(rg)rg.onclick=async()=>{const num=['hp','cap','mods','cop','ieer','maxhz','charge','u','v','rot','area'];const up=[];
     (I.Systems||[]).forEach(r=>{const o={};['id','name','blk','floors','brand','model','hp','cap','mods','ref','charge','cop','ieer','maxhz','install','status','u','v','rot','area','note'].forEach(k=>o[k]=r[k]!==undefined?(num.includes(k)&&r[k]!==''?+r[k]:String(r[k]).slice(0,200)):'');o.id=String(o.id).toUpperCase();if(!BLK[o.blk])return;
       if(o.install instanceof Date)o.install=dStr(o.install);const m=roofMain(BLK[o.blk]);if(o.u===''||!isNum(o.u))o.u=+(m[0]+m[2]/2).toFixed(3);if(o.v===''||!isNum(o.v))o.v=+(m[1]+m[3]/2).toFixed(3);o.mods=clamp(o.mods||1,1,6);o.status=STAT_C[o.status]?o.status:'Active';
       const i=D.systems.findIndex(x=>x.id===o.id);if(i>=0)D.systems[i]=Object.assign(D.systems[i],o);else D.systems.push(o);up.push(o)});
     const ui=[];(I.IDU||[]).forEach(r=>{const o={id:String(r.id),sys:String(r.sys).toUpperCase(),name:String(r.name||''),floor:String(r.floor||''),zone:String(r.zone||''),type:String(r.type||''),cap:+r.cap||0,sp:+r.sp||0};if(!sysById(o.sys))return;const i=D.idus.findIndex(x=>x.id===o.id);if(i>=0)D.idus[i]=o;else D.idus.push(o);ui.push(o)});
-    try{if(up.length)await persist('systems',up);if(ui.length)await persist('idus',ui);toast('✅ นำเข้าทะเบียน '+up.length+' ระบบ · '+ui.length+' IDU')}catch(e){}ST.imp=null;render()};
+    const ds=v=>v instanceof Date?dStr(v):String(v||'').slice(0,10),dts=v=>v instanceof Date?dtStr(v.getTime()):String(v||'').replace('T',' ').slice(0,16),tx=(v,n)=>String(v??'').slice(0,n||200);
+    const ua=[];(I.Alarms||[]).forEach(r=>{const o={id:tx(r.id,40),ts:dts(r.ts),sys:tx(r.sys,40).toUpperCase(),code:tx(r.code,20),desc:tx(r.desc),sev:['crit','major','minor'].includes(r.sev)?r.sev:'minor',status:['open','ack','closed'].includes(r.status)?r.status:'closed',by:tx(r.by,80),note:tx(r.note)};
+      if(!sysById(o.sys)||!/^\d{4}-\d{2}-\d{2}/.test(o.ts))return;o._t=parseTs(o.ts);const i=D.alarms.findIndex(x=>x.id===o.id);if(i>=0)D.alarms[i]=o;else D.alarms.unshift(o);ua.push(o)});
+    const up2=[];(I.PM||[]).forEach(r=>{const o={id:tx(r.id,40),sys:tx(r.sys,40).toUpperCase(),date:ds(r.date),type:tx(r.type,80),by:tx(r.by,80),result:tx(r.result),cost:+r.cost||0,note:tx(r.note,300),next:r.next?ds(r.next):''};
+      if(!sysById(o.sys)||!/^\d{4}-\d{2}-\d{2}$/.test(o.date))return;const i=D.pm.findIndex(x=>x.id===o.id);if(i>=0)D.pm[i]=o;else D.pm.push(o);up2.push(o)});
+    try{if(up.length)await persist('systems',up);if(ui.length)await persist('idus',ui);if(ua.length)await persist('alarms',ua.map(({_t,...x})=>x));if(up2.length)await persist('pm',up2);toast('✅ นำเข้า '+up.length+' ระบบ · '+ui.length+' IDU · '+ua.length+' Alarm · '+up2.length+' PM')}catch(e){}ST.imp=null;render()};
   const rd=$('#ip-rd');if(rd)rd.onclick=async()=>{const C=I.read.C;rd.disabled=true;
     if(online()){const N=C.ts.length;let ok=0,dup=0;for(let a=0;a<N;a+=2000){const rows=[];for(let i=a;i<Math.min(N,a+2000);i++)rows.push(RCOLS.map(k=>C[k][i]));rd.textContent='กำลังส่ง '+Math.min(N,a+2000).toLocaleString()+' / '+N.toLocaleString()+'…';
         try{const j=await gas('readingsAppend',{cols:RCOLS,rows});ok+=j.added||0;dup+=j.dup||0}catch(e){toast('❌ '+e.message,6000);break}}
