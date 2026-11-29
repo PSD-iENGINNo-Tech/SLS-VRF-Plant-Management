@@ -291,9 +291,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.5.2',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.5.3',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -626,10 +626,10 @@ async function boot(){applyTheme();
 /* ═════════ 3D VRF · ผังแคมปัส SLS (สไตล์ 3D-iFM) + ผังชั้น: CDU · FCU · ท่อน้ำยา ═════════
    โหมด campus : อาคารมีหน้าต่าง · แถบสีใต้แต่ละชั้น = สถานะระบบ VRF ที่จ่ายชั้นนั้น · ODU บนหลังคา · ต้นไม้ · คนเดิน
    โหมด floor  : คลิกอาคาร → ชั้นแยกลอย (exploded) + ผังพื้น plans/SLS/<อาคาร>F<ชั้น>.png · CDU ข้างชั้น · FCU ในห้อง · ท่อ + การไหล */
-const V3={r:null,scene:null,cam:null,g:null,pick:[],fans:[],walkers:[],flows:[],raf:0,sample:true,blink:[],air:null,th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2,el:null,labels:true,mode:'campus',blk:null,fl:'all',t0:0,
+const V3={r:null,scene:null,cam:null,g:null,pick:[],fans:[],walkers:[],flows:[],raf:0,sample:true,blink:[],blinkSp:[],air:null,th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2,el:null,labels:true,mode:'campus',blk:null,fl:'all',t0:0,
   stop(){cancelAnimationFrame(this.raf);this.raf=0}};
 const isLight=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='light':matchMedia('(prefers-color-scheme: light)').matches};
-const V3PAL=()=>isLight()?{gnd:'#EEF1F6',g1:'#D9DEE7',g2:'#E6EAF0',walk:'#B8C0CE',plaza:'#A3A9F0',slab:'#FFFFFF',frame:'#4B5563',room:'#16A34A'}
+const V3PAL=()=>isLight()?{gnd:'#C4CBD6',g1:'#AAB3C0',g2:'#B8C0CC',walk:'#8C96A8',plaza:'#4A52B0',slab:'#FFFFFF',frame:'#4B5563',room:'#16A34A'}
   :{gnd:'#0D1219',g1:'#1C2430',g2:'#141B25',walk:'#2A3240',plaza:'#2A2E58',slab:'#E9EDF3',frame:'#1F2937',room:'#22C55E'};
 const PIPE_C=['#B45309','#7C3AED','#0F766E','#BE185D','#4338CA','#A16207'];
 const V3TEX={};   // texture cache (ไม่ถูก dispose ตอนสร้างฉากใหม่)
@@ -652,6 +652,10 @@ function facadeTex(kind){const k='fac-'+kind+(isLight()?'L':'D');if(V3TEX[k])ret
   else{c.fillStyle='#F8FAFC';c.fillRect(0,0,256,128);const gl=c.createLinearGradient(0,30,0,100);gl.addColorStop(0,'#7C93B0');gl.addColorStop(1,'#A9BBD1');c.fillStyle=gl;c.fillRect(0,30,256,70);
     c.fillStyle='#E2E8F0';for(let x=0;x<256;x+=64)c.fillRect(x,30,5,70);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(0,32,256,8)}
   const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.userData={keep:1};V3TEX[k]=t;return t}
+/* ลมเย็น (แบบรูปตัวอย่าง): เส้นลมสีฟ้าไหลลงจากขอบ FCU — texture เลื่อนลงต่อเนื่อง */
+function airTex(){if(V3TEX.air)return V3TEX.air;const cv=document.createElement('canvas');cv.width=128;cv.height=128;const c=cv.getContext('2d');
+  for(let x=10;x<128;x+=19){for(let y=0;y<128;y++){const a=(1-y/128)*(Math.sin((y/128)*Math.PI*2)>-.2?.95:.25);c.fillStyle=`rgba(255,255,255,${a})`;c.fillRect(x,y,5,1)}}
+  const t=new THREE.CanvasTexture(cv);t.wrapT=THREE.RepeatWrapping;t.userData={keep:1};V3TEX.air=t;return t}
 function grilleTex(){if(V3TEX.gr2)return V3TEX.gr2;const cv=document.createElement('canvas');cv.width=128;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#374151';c.fillRect(0,0,128,256);c.fillStyle='#111827';for(let y=110;y<246;y+=9)c.fillRect(10,y,108,4);c.fillStyle='#F9FAFB';c.font='bold 18px Arial';c.textAlign='center';c.fillText('VRF',64,40);c.fillText('SYSTEM',64,64);
   const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.userData={keep:1};V3TEX.gr2=t;return t}
 function planTex(fid){const k='plan-'+fid;if(V3TEX[k]!==undefined)return V3TEX[k];V3TEX[k]=null;
@@ -685,7 +689,7 @@ function v3Orbit(cv){const V=V3,pts=new Map();let mode=null,lx=0,ly=0,moved=0,pd
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{const t=$('#v3dTip');if(t)t.hidden=true});
   cv.addEventListener('wheel',e=>{e.preventDefault();V.rad=clamp(V.rad*(e.deltaY>0?1.1:.9),6,140)},{passive:false})}
 function v3Ray(e){const V=V3,b=V.r.domElement.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);V.rc.setFromCamera(m,V.cam);const h=V.rc.intersectObjects(V.pick,false)[0];return h?h.object.userData:null}
-function sysTip(s){const x=sysSummary()[s.id]||{};return`<b>❄ ${esc(s.name)}</b> <span style="opacity:.7">${esc(s.id)}</span><br>${esc(s.model)} · ${fmt(s.cap,1)} kW · ${s.mods} โมดูล · ชั้น ${esc(s.floors)}<br>COP <b style="color:${CLS_HEX[x.cls]}">${fmt(x.cop,2)}</b> · EER ${fmt(x.eer,1)} · kW/TR ${fmt(x.kwtr,2)}<br>Part-load เฉลี่ย ${fmt((x.plr||0)*100,0)}% · FCU ${D.idus.filter(i=>i.sys===s.id).length} ตัว${x.open?`<br><span style="color:#F97316">🚨 Alarm เปิดอยู่ ${x.open}</span>`:''}`}
+function sysTip(s){const x=sysSummary()[s.id]||{},st=(V3.st||{S:{}}).S[s.id]||'run';return`<b>❄ ${esc(s.name)}</b> <span style="opacity:.7">${esc(s.id)}</span><br><b style="color:${ST_C[st]}">● ${ST_T[st]}</b><br>${esc(s.model)} · ${fmt(s.cap,1)} kW · ${s.mods} โมดูล · ชั้น ${esc(s.floors)}<br>COP <b style="color:${CLS_HEX[x.cls]}">${fmt(x.cop,2)}</b> · EER ${fmt(x.eer,1)} · kW/TR ${fmt(x.kwtr,2)}<br>Part-load เฉลี่ย ${fmt((x.plr||0)*100,0)}% · FCU ${D.idus.filter(i=>i.sys===s.id).length} ตัว${x.open?`<br><span style="color:#F97316">🚨 Alarm เปิดอยู่ ${x.open}</span>`:''}`}
 function v3Hover(e){const u=v3Ray(e),t=$('#v3dTip');if(!t)return;V3.r.domElement.style.cursor=u?'pointer':'grab';if(!u){t.hidden=true;return}
   const b=V3.el.getBoundingClientRect();let h='';
   if(u.sys){h=sysTip(sysById(u.sys))}
@@ -702,9 +706,15 @@ function v3Click(e){const u=v3Ray(e);
 function v3Enter(blk){V3.mode='floor';V3.blk=blk;V3.fl='all';ST.sel=null;ST.iduSel=null;const B=BLK[blk];Object.assign(V3,{th:.72,ph:.98,rad:B.t==='carpark'?44:34,tx:0,tz:0,ty:B.f.length*(B.t==='carpark'?1.3:2.1)-1});render()}
 function v3Campus(){V3.mode='campus';V3.blk=null;ST.iduSel=null;Object.assign(V3,{th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2});render()}
 function v3Dispose(){const V=V3;if(!V.g)return;V.scene.remove(V.g);V.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&!(m.map.userData&&m.map.userData.keep))m.map.dispose();m.dispose()})}});V.g=null}
-function v3Build(){const V=V3;v3Dispose();const g=new THREE.Group();V.g=g;V.pick=[];V.fans=[];V.walkers=[];V.flows=[];V.blink=[];V.air=null;V.st=v3States();
+function v3Build(){const V=V3;v3Dispose();const g=new THREE.Group();V.g=g;V.pick=[];V.fans=[];V.walkers=[];V.flows=[];V.blink=[];V.blinkSp=[];V.air=null;V.st=v3States();
   if(V.mode==='floor'&&BLK[V.blk])v3BuildFloor(g,BLK[V.blk]);else v3BuildCampus(g);V.scene.add(g)}
 function stMat(st,sel){const c=new THREE.Color(ST_C[st]),m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:sel?.6:.12,roughness:.5});if(st==='fault')V3.blink.push(m);return m}
+/* ป้ายอาคาร: ชื่อใหญ่ + COP เฉลี่ย (เขียว ≥ มาตรฐาน · ส้ม ระหว่าง · แดง ต่ำกว่า + กระพริบ) */
+function blkLabel(id,n,cop,k){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d'),rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+  const bg={good:'#16A34A',mid:'#F59E0B',bad:'#DC2626',na:'#64748B'}[k];
+  c.fillStyle='rgba(15,23,42,.92)';rr(56,6,400,128,26);c.fill();c.font='bold 96px Arial, sans-serif';c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(id,256,74);
+  if(n){c.fillStyle=bg;rr(40,146,432,100,24);c.fill();c.font='bold 64px Arial, sans-serif';c.fillStyle='#fff';c.fillText('COP '+(cop==null?'–':cop.toFixed(2))+(k==='bad'?' ▼':''),256,199)}
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.scale.set(3.4,1.7,1);sp.center.set(.5,n?.04:.5);sp.renderOrder=11;return sp}
 const sysOfFloor=(blk,fl)=>D.systems.filter(s=>s.blk===blk&&floorsOf(s).includes(fl));
 /* ODU (บนหลังคา) — n โมดูล + พัดลมหมุนตามภาระ */
 /* พัดลมระบายความร้อน: ตะแกรงวงแหวนดำ + ใบพัดสีอ่อน 4 ใบ (หมุนเมื่อทำงาน) */
@@ -714,13 +724,13 @@ function fanModel(r,C){const g=new THREE.Group(),rot=new THREE.Group(),dk=new TH
   for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(r*.92,.012,r*.32),bl);b.position.x=r*.46;const h=new THREE.Group();h.rotation.y=i*Math.PI/2;b.rotation.x=.35;h.add(b);rot.add(h)}
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.18,r*.18,.03,12),bl);rot.add(hub);rot.position.y=.04;g.add(rot);return{g,rot}}
 function oduModel(s,C,L){const col=sysColor(s),isSel=ST.sel===s.id,x=sysSummary()[s.id]||{},grp=new THREE.Group();
-  const n=Math.max(1,Math.min(6,+s.mods||1)),MW=.5,MD=.38,MH=.44,gap=.05,tw=n*MW+(n-1)*gap;
-  const body=new THREE.MeshStandardMaterial({color:C('#374151'),roughness:.4,metalness:.35}),band=V3.st.S[s.id]==='fault'?stMat('fault',isSel):new THREE.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:isSel?.6:.25,roughness:.4});
+  const n=Math.max(1,Math.min(4,+s.mods||1)),MW=.5,MD=.42,MH=.46,gap=.1,tw=n*MW+(n-1)*gap;
+  const body=new THREE.MeshStandardMaterial({color:C('#374151'),roughness:.4,metalness:.35}),band=stMat(V3.st.S[s.id],isSel);
   const base=new THREE.Mesh(new THREE.BoxGeometry(tw+.16,.05,MD+.16),new THREE.MeshStandardMaterial({color:C('#64748B')}));base.position.y=.025;grp.add(base);
   for(let k=0;k<n;k++){const px=-tw/2+MW/2+k*(MW+gap);
     const m=new THREE.Mesh(new THREE.BoxGeometry(MW,MH,MD),body);m.position.set(px,.05+MH/2,0);m.userData={sys:s.id};grp.add(m);V3.pick.push(m);
     const bd=new THREE.Mesh(new THREE.BoxGeometry(MW+.01,.07,MD+.01),band);bd.position.set(px,.05+MH*.78,0);bd.userData={sys:s.id};grp.add(bd);V3.pick.push(bd);
-    const fan=fanModel(.21,C);fan.g.position.set(px,.05+MH,0);grp.add(fan.g);V3.fans.push({o:fan.rot,spd:V3.st.S[s.id]==='run'?.12+.22*(x.lastPlr||0):0})}
+    const fan=fanModel(.16,C);fan.g.position.set(px,.05+MH,0);grp.add(fan.g);V3.fans.push({o:fan.rot,spd:V3.st.S[s.id]==='run'?.12+.22*(x.lastPlr||0):0})}
   if(isSel){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(tw+.24,MH+.25,MD+.24)),new THREE.LineBasicMaterial({color:0xF97316}));e.position.y=.05+MH/2;grp.add(e)}
   return grp}
 function oduLabel(s){const x=sysSummary()[s.id]||{},col=sysColor(s),t=ST.colorBy==='load'?fmt((x.plr||0)*100,0)+'%':ST.colorBy==='alarm'?(x.open?'🚨'+x.open:'OK'):'COP '+fmt(x.cop,2);
@@ -736,25 +746,42 @@ function v3BuildCampus(g){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PAL
   const plaza=new THREE.Mesh(new THREE.BoxGeometry(GW-.6,.26,GD-.6),new THREE.MeshStandardMaterial({color:C(P.plaza),roughness:.95}));plaza.position.set(cx,.13,cz);g.add(plaza);
   const base=.26,capM=new THREE.MeshStandardMaterial({color:C('#F8FAFC'),roughness:.55}),ledgeM=new THREE.MeshStandardMaterial({color:C('#E2E8F0'),roughness:.6});
   const sel=ST.sel?sysById(ST.sel):null,blkTopY={};
-  SLS_BLK.forEach(b=>{const car=b.t==='carpark',fh=car?.62:1.05,tex=facadeTex(car?'car':'office');
-    const side=new THREE.MeshStandardMaterial({map:tex,roughness:.55,metalness:.05});side.map.repeat.set(Math.max(1,Math.round(Math.max(b.w,b.d)/(car?1.6:1.5))),1);
+  // อาคารกระจกโปร่งใส: แผ่นพื้นแต่ละชั้น + กระจกใส + เสามุม + เส้นขอบบาง · อาคารจอดรถ = โครงเปิด
+  const glassM=new THREE.MeshStandardMaterial({color:C(L?'#3B8FCB':'#7CC4F0'),transparent:true,opacity:L?.2:.16,roughness:.1,metalness:.2,depthWrite:false,side:THREE.DoubleSide}),
+    slabM2=new THREE.MeshStandardMaterial({color:C(L?'#C3CCD8':'#CBD5E1'),roughness:.7}),colM=new THREE.MeshStandardMaterial({color:C(L?'#CBD5E1':'#94A3B8'),roughness:.6}),
+    edgeM=new THREE.LineBasicMaterial({color:C(L?'#94A3B8':'#CBD5E1'),transparent:true,opacity:.55}),coreM=new THREE.MeshStandardMaterial({color:C(L?'#D9DEE6':'#64748B'),roughness:.8});
+  SLS_BLK.forEach(b=>{const car=b.t==='carpark',fh=car?.62:1.05;
     b.f.forEach(([fl],i)=>{const y=base+i*fh,ss=sysOfFloor(b.id,fl),hi=sel&&sel.blk===b.id&&floorsOf(sel).includes(fl);
-      const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,fh,b.d),[side,side,capM,capM,side,side]);m.position.set(b.x,y+fh/2,b.z);m.userData={blk:b.id};g.add(m);V.pick.push(m);
-      const lg=new THREE.Mesh(new THREE.BoxGeometry(b.w+.1,.05,b.d+.1),ledgeM);lg.position.set(b.x,y+.025,b.z);g.add(lg);
-      if(ss.length||hi){const col=hi?'#22D3EE':sysColor(ss[0]),bm=new THREE.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:hi?.55:.3,roughness:.5});
-        const bd=new THREE.Mesh(new THREE.BoxGeometry(b.w+.04,.1,b.d+.04),bm);bd.position.set(b.x,y+.1,b.z);bd.userData={blk:b.id};g.add(bd);V.pick.push(bd)}});
+      let bm=slabM2;if(ss.length||hi){const col=hi?'#22D3EE':sysColor(ss[0]);bm=new THREE.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:hi?.6:.35,roughness:.5})}
+      const sl=new THREE.Mesh(new THREE.BoxGeometry(b.w+.08,.09,b.d+.08),[bm,bm,slabM2,slabM2,bm,bm]);sl.position.set(b.x,y+.045,b.z);sl.userData={blk:b.id};g.add(sl);V.pick.push(sl);
+      if(!car){const m=new THREE.Mesh(new THREE.BoxGeometry(b.w-.04,fh-.09,b.d-.04),glassM);m.position.set(b.x,y+.09+(fh-.09)/2,b.z);m.userData={blk:b.id};g.add(m);V.pick.push(m)}
+      else{const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,fh,b.d),new THREE.MeshBasicMaterial({visible:false}));m.position.set(b.x,y+fh/2,b.z);m.userData={blk:b.id};g.add(m);V.pick.push(m)}
+});
     const H=base+b.f.length*fh;blkTopY[b.id]=H;
-    const cap=new THREE.Mesh(new THREE.BoxGeometry(b.w+.12,.12,b.d+.12),capM);cap.position.set(b.x,H+.06,b.z);g.add(cap);
-    if(!car){const sk=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1,b.w*.22),.22,Math.min(.8,b.d*.18)),new THREE.MeshStandardMaterial({color:C('#DCE7F5'),roughness:.4}));sk.position.set(b.x-b.w*.25,H+.23,b.z+b.d*.22);g.add(sk)}
-    if(V.labels){const n=D.systems.filter(s=>s.blk===b.id).length;const sp=txtSprite(b.id+(n?'  ❄'+n:''),'#fff',n?'rgba(8,145,178,.88)':'rgba(15,23,42,.8)',1.6,.4,58);sp.position.set(b.x,H+(n?1.45:.6),b.z-b.d/2+.2);g.add(sp)}});
+    [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([sx,sz])=>{const c=new THREE.Mesh(new THREE.BoxGeometry(.1,H-base,.1),colM);c.position.set(b.x+sx*(b.w/2-.05),base+(H-base)/2,b.z+sz*(b.d/2-.05));g.add(c)});
+    if(car){[[-.33,0],[.33,0],[0,-.33],[0,.33]].forEach(([fx,fz])=>{const c=new THREE.Mesh(new THREE.BoxGeometry(.1,H-base,.1),colM);c.position.set(b.x+fx*b.w,base+(H-base)/2,b.z+fz*b.d);g.add(c)})}
+    else{const core=new THREE.Mesh(new THREE.BoxGeometry(b.w*.22,H-base,b.d*.2),coreM);core.position.set(b.x-b.w*.05,base+(H-base)/2,b.z+b.d*.08);g.add(core)}
+    const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(b.w,H-base,b.d)),edgeM);ed.position.set(b.x,base+(H-base)/2,b.z);g.add(ed);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(b.w+.12,.12,b.d+.12),capM);cap.position.set(b.x,H+.06,b.z);cap.userData={blk:b.id};g.add(cap);V.pick.push(cap);
+    if(V.labels){const ss=D.systems.filter(s=>s.blk===b.id),cs=ss.map(s=>(sysSummary()[s.id]||{}).cop).filter(c=>c>0),cop=cs.length?cs.reduce((a,c)=>a+c,0)/cs.length:null,
+        k=cop==null?'na':cop>=S().copGood?'good':cop>=S().copWarn?'mid':'bad',sp=blkLabel(b.id,ss.length,cop,k);sp.position.set(b.x,H+(ss.length?2.1:1.1),b.z);g.add(sp);if(k==='bad')V.blinkSp.push(sp)}});
   // ODU บนหลังคา
-  D.systems.forEach(s=>{const b=BLK[s.blk];if(!b)return;const grp=oduModel(s,C,L),H=blkTopY[b.id]+.12;grp.position.set(b.x+((+s.u||.5)-.5)*b.w,H,b.z+((+s.v||.5)-.5)*b.d);grp.rotation.y=-(+s.rot||0)*Math.PI/180;g.add(grp);
-    if(V.labels&&(ST.sel===s.id||D.systems.length<=24)){const sp=oduLabel(s);sp.position.set(grp.position.x,H+.95,grp.position.z);g.add(sp)}});
+  // ODU บนหลังคา — ถ้าตำแหน่ง u,v วางทับกัน จะจัดเรียงเป็นตารางให้อัตโนมัติ (ไม่ซ้อน)
+  const oduW=s=>{const n=Math.max(1,Math.min(4,+s.mods||1));return n*.5+(n-1)*.1+.16};
+  SLS_BLK.forEach(b=>{const ss=D.systems.filter(s=>s.blk===b.id);if(!ss.length)return;
+    const rect=s=>{const w=oduW(s),x=b.x+((+s.u||.5)-.5)*b.w,z=b.z+((+s.v||.5)-.5)*b.d;return[x-w/2,z-.29,x+w/2,z+.29]},rs=ss.map(rect);
+    const clash=rs.some((a,i)=>rs.some((q,j)=>j>i&&a[0]<q[2]+.05&&q[0]<a[2]+.05&&a[1]<q[3]+.05&&q[1]<a[3]+.05))||rs.some(r=>r[0]<b.x-b.w/2||r[2]>b.x+b.w/2||r[1]<b.z-b.d/2||r[3]>b.z+b.d/2);
+    ss.forEach((s,i)=>{let x,z,sc=1;if(!clash){x=b.x+((+s.u||.5)-.5)*b.w;z=b.z+((+s.v||.5)-.5)*b.d}
+      else{const mw=Math.max(...ss.map(oduW)),cols=Math.max(1,Math.min(ss.length,Math.floor((b.w-.3)/(mw+.12))||1)),rows=Math.ceil(ss.length/cols),cw=(b.w-.3)/cols,cd=(b.d-.3)/rows;
+        sc=Math.min(1,(cw-.12)/mw,(cd-.1)/.62);x=b.x-b.w/2+.15+cw*(i%cols+.5);z=b.z-b.d/2+.15+cd*(Math.floor(i/cols)+.5)}
+      s._p=[x,z,sc]})});
+  D.systems.forEach(s=>{const b=BLK[s.blk];if(!b||!s._p)return;const grp=oduModel(s,C,L),H=blkTopY[b.id]+.12;grp.position.set(s._p[0],H,s._p[1]);grp.scale.setScalar(s._p[2]);grp.rotation.y=-(+s.rot||0)*Math.PI/180;g.add(grp);
+    if(V.labels&&ST.sel===s.id){const sp=oduLabel(s);sp.position.set(grp.position.x,H+.95,grp.position.z);g.add(sp)}});
   // ป้ายแคมปัส (แบบ 3D-iFM)
   const grpL=[['A','SLS Campus A',SLS_BLK.filter(b=>b.c==='A')],['B','SLS Campus B',SLS_BLK.filter(b=>b.c==='B')],['C','SLS Campus C',SLS_BLK.filter(b=>b.c==='C')]].concat(SLS_BLK.filter(b=>b.c==='P').map(b=>['P','SLS Carpark '+b.id,[b]]));
   grpL.forEach(([c,name,bs])=>{if(!bs.length)return;const ids=bs.map(b=>b.id),ss=D.systems.filter(s=>ids.includes(s.blk)),bad=ss.filter(s=>{const k=sysSummary()[s.id]||{};return k.open||k.cls==='red'}).length,warn=ss.filter(s=>(sysSummary()[s.id]||{}).cls==='yellow').length;
     const col=bad?'#EF4444':warn?'#EAB308':c==='P'?'#94A3B8':'#A855F7',sp=pillSprite(name,col,bad+warn,1);
-    const x=bs.reduce((a,b)=>a+b.x,0)/bs.length,z=Math.min(...bs.map(b=>b.z-b.d/2)),y=Math.max(...bs.map(b=>blkTopY[b.id]))+2.4;sp.position.set(x,y,z+(c==='P'?2:1.5));g.add(sp)});
+    const x=bs.reduce((a,b)=>a+b.x,0)/bs.length,z=Math.min(...bs.map(b=>b.z-b.d/2)),y=Math.max(...bs.map(b=>blkTopY[b.id]))+(c==='P'?2.4:4.6);sp.position.set(x,y,z+(c==='P'?2:1.5));g.add(sp)});
   // ต้นไม้รอบแคมปัส (InstancedMesh)
   const trees=[],rnd=rng(11),edge=(x0,z0,x1,z1,st)=>{const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/st));for(let i=0;i<=n;i++)trees.push([x0+(x1-x0)*i/n+(rnd()-.5)*.6,z0+(z1-z0)*i/n+(rnd()-.5)*.6,.75+rnd()*.5])};
   const ex=GW/2+.6,ez=GD/2+.6;edge(cx-ex,cz-ez,cx+ex,cz-ez,2.4);edge(cx-ex,cz+ez,cx+ex,cz+ez,2.4);edge(cx-ex,cz-ez,cx-ex,cz+ez,2.4);edge(cx+ex,cz-ez,cx+ex,cz+ez,2.4);
@@ -777,7 +804,7 @@ function v3BuildCampus(g){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PAL
 /* ════════ โหมดผังชั้น: ชั้นแยกลอย + ผังพื้น + CDU / FCU / ท่อ ════════ */
 function v3BuildFloor(g,B){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PAL(),car=B.t==='carpark',GAP=car?2.6:4.2,S=12/900,W=900*S;
   const fls=B.f.map(x=>x[0]).filter(f=>V.fl==='all'||V.fl===f),allSys=D.systems.filter(s=>s.blk===B.id);
-  const airSrc=[],slabM=new THREE.MeshStandardMaterial({color:C(P.frame),roughness:.7}),roomM=new THREE.LineBasicMaterial({color:C(P.room)});
+  const airG=new THREE.PlaneGeometry(.46,.5),airM=()=>V3._airM||(V3._airM=new THREE.MeshBasicMaterial({map:airTex(),color:new THREE.Color('#38BDF8'),transparent:true,depthWrite:false,side:THREE.DoubleSide})),airSrc=[],slabM=new THREE.MeshStandardMaterial({color:C(P.frame),roughness:.7}),roomM=new THREE.LineBasicMaterial({color:C(P.room)});
   fls.forEach(fl=>{const i=B.f.findIndex(x=>x[0]===fl),y=(V.fl==='all'?i:0)*GAP,fid=B.id+'F'+fl,Lf=SLS_L[fid],Dd=(Lf?Lf.svgH:860)*S;
     const fr=new THREE.Mesh(new THREE.BoxGeometry(W+.5,.24,Dd+.5),slabM);fr.position.set(0,y,0);g.add(fr);
     const tx=planTex(fid),pm=new THREE.MeshBasicMaterial({color:C(tx?'#FFFFFF':P.slab),map:tx||null});const pl=new THREE.Mesh(new THREE.PlaneGeometry(W,Dd),pm);pl.rotation.x=-Math.PI/2;pl.position.set(0,y+.125,0);g.add(pl);
@@ -815,7 +842,8 @@ function v3BuildFloor(g,B){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PA
       fcu.forEach(({u,px,pz})=>{const isS=ST.iduSel===u.id,fg=new THREE.Group();fg.position.set(px,y+1.16,pz);
         const stI=V.st.I[u.id],bx=new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.62),fMs[stI]);bx.userData={idu:u.id};fg.add(bx);V.pick.push(bx);
         const gr=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.4),gM);gr.position.y=-.1;fg.add(gr);
-        const pn=new THREE.Mesh(new THREE.BoxGeometry(.66,.03,.66),fM);pn.position.y=-.085;fg.add(pn);if(stI==='run')airSrc.push([px,y+1.08,pz]);
+        const pn=new THREE.Mesh(new THREE.BoxGeometry(.66,.03,.66),fM);pn.position.y=-.085;fg.add(pn);
+        if(stI==='run')for(let d=0;d<4;d++){const h=new THREE.Group();h.rotation.y=d*Math.PI/2;const cu=new THREE.Mesh(airG,airM());cu.position.set(0,-.36,.3);cu.rotation.x=-.42;h.add(cu);fg.add(h)}
         if(isS){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.8,.3,.8)),new THREE.LineBasicMaterial({color:0xF97316}));fg.add(e)}
         g.add(fg);const a=v(hx,yP,pz),b=v(px,yP,pz),c=v(px,y+1.23,pz);seg(H,a,.8);seg(a,b,.8);seg(b,c,.8);
         if(stS==='run')V.flows.push({path:[p0,p1,p2,H,a,b,c],col:'#38BDF8',sp:.25+.6*(x.lastPlr||0)})});
@@ -832,7 +860,9 @@ function v3Loop(){const V=V3;V.raf=requestAnimationFrame(v3Loop);if(!V.el||!docu
   const w=V.el.clientWidth,h=V.el.clientHeight;if(V._w!==w||V._h!==h){V._w=w;V._h=h;V.r.setSize(w,h,false);V.cam.aspect=w/h;V.cam.updateProjectionMatrix()}
   const now=performance.now(),dt=Math.min(.05,(now-(V.t0||now))/1000);V.t0=now;
   V.fans.forEach(f=>{f.o.rotation.y+=f.spd});
+  if(V.blinkSp.length){const k=Math.sin(now/180)>0;V.blinkSp.forEach(sp=>{sp.material.opacity=k?1:.25})}
   if(V.blink.length){const k=Math.sin(now/180)>0;V.blink.forEach(m=>{m.emissiveIntensity=k?1.1:.05;m.color.set(k?'#EF4444':'#7F1D1D')})}
+  if(V3TEX.air)V3TEX.air.offset.y=(V3TEX.air.offset.y+dt*.9)%1;
   if(V.air){const{im,src,K}=V.air,M=V3._m||(V3._m=new THREE.Matrix4()),Q=V3._q||(V3._q=new THREE.Quaternion()),P=V3._p||(V3._p=new THREE.Vector3()),Sc=V3._s||(V3._s=new THREE.Vector3()),Y=V3._y||(V3._y=new THREE.Vector3(0,1,0));let i=0;
     src.forEach(([x,y,z],si)=>{for(let d=0;d<4;d++){const a=d*Math.PI/2,dx=Math.cos(a),dz=Math.sin(a);Q.setFromAxisAngle(Y,-a);for(let k=0;k<K;k++){const t=((now/1400)+k/K+si*.137)%1;
       P.set(x+dx*(.36+t*.75),y-t*t*.45,z+dz*(.36+t*.75));const sc=1-t*.6;Sc.set(1+t*1.2,sc,sc);M.compose(P,Q,Sc);im.setMatrixAt(i++,M)}}});im.instanceMatrix.needsUpdate=true}
