@@ -291,9 +291,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.5.0',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.5.2',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -626,12 +626,12 @@ async function boot(){applyTheme();
 /* ═════════ 3D VRF · ผังแคมปัส SLS (สไตล์ 3D-iFM) + ผังชั้น: CDU · FCU · ท่อน้ำยา ═════════
    โหมด campus : อาคารมีหน้าต่าง · แถบสีใต้แต่ละชั้น = สถานะระบบ VRF ที่จ่ายชั้นนั้น · ODU บนหลังคา · ต้นไม้ · คนเดิน
    โหมด floor  : คลิกอาคาร → ชั้นแยกลอย (exploded) + ผังพื้น plans/SLS/<อาคาร>F<ชั้น>.png · CDU ข้างชั้น · FCU ในห้อง · ท่อ + การไหล */
-const V3={r:null,scene:null,cam:null,g:null,pick:[],fans:[],walkers:[],flows:[],raf:0,th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2,el:null,labels:true,mode:'campus',blk:null,fl:'all',t0:0,
+const V3={r:null,scene:null,cam:null,g:null,pick:[],fans:[],walkers:[],flows:[],raf:0,sample:true,blink:[],air:null,th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2,el:null,labels:true,mode:'campus',blk:null,fl:'all',t0:0,
   stop(){cancelAnimationFrame(this.raf);this.raf=0}};
 const isLight=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='light':matchMedia('(prefers-color-scheme: light)').matches};
 const V3PAL=()=>isLight()?{gnd:'#EEF1F6',g1:'#D9DEE7',g2:'#E6EAF0',walk:'#B8C0CE',plaza:'#A3A9F0',slab:'#FFFFFF',frame:'#4B5563',room:'#16A34A'}
   :{gnd:'#0D1219',g1:'#1C2430',g2:'#141B25',walk:'#2A3240',plaza:'#2A2E58',slab:'#E9EDF3',frame:'#1F2937',room:'#22C55E'};
-const PIPE_C=['#2563EB','#DC2626','#059669','#D97706','#7C3AED','#0891B2'];
+const PIPE_C=['#B45309','#7C3AED','#0F766E','#BE185D','#4338CA','#A16207'];
 const V3TEX={};   // texture cache (ไม่ถูก dispose ตอนสร้างฉากใหม่)
 function txtSprite(txt,col,bg,sx,sy,fs){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');
   c.fillStyle=bg;const r=26;c.beginPath();c.moveTo(r,8);c.arcTo(504,8,504,120,r);c.arcTo(504,120,8,120,r);c.arcTo(8,120,8,8,r);c.arcTo(8,8,504,8,r);c.fill();
@@ -652,12 +652,22 @@ function facadeTex(kind){const k='fac-'+kind+(isLight()?'L':'D');if(V3TEX[k])ret
   else{c.fillStyle='#F8FAFC';c.fillRect(0,0,256,128);const gl=c.createLinearGradient(0,30,0,100);gl.addColorStop(0,'#7C93B0');gl.addColorStop(1,'#A9BBD1');c.fillStyle=gl;c.fillRect(0,30,256,70);
     c.fillStyle='#E2E8F0';for(let x=0;x<256;x+=64)c.fillRect(x,30,5,70);c.fillStyle='rgba(255,255,255,.35)';c.fillRect(0,32,256,8)}
   const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.userData={keep:1};V3TEX[k]=t;return t}
-function grilleTex(){if(V3TEX.gr)return V3TEX.gr;const cv=document.createElement('canvas');cv.width=128;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#E5E7EB';c.fillRect(0,0,128,256);c.fillStyle='#9CA3AF';for(let y=110;y<246;y+=9)c.fillRect(10,y,108,4);c.fillStyle='#1E293B';c.font='bold 18px Arial';c.textAlign='center';c.fillText('VRF',64,40);c.fillText('SYSTEM',64,64);
-  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.userData={keep:1};V3TEX.gr=t;return t}
+function grilleTex(){if(V3TEX.gr2)return V3TEX.gr2;const cv=document.createElement('canvas');cv.width=128;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#374151';c.fillRect(0,0,128,256);c.fillStyle='#111827';for(let y=110;y<246;y+=9)c.fillRect(10,y,108,4);c.fillStyle='#F9FAFB';c.font='bold 18px Arial';c.textAlign='center';c.fillText('VRF',64,40);c.fillText('SYSTEM',64,64);
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.userData={keep:1};V3TEX.gr2=t;return t}
 function planTex(fid){const k='plan-'+fid;if(V3TEX[k]!==undefined)return V3TEX[k];V3TEX[k]=null;
   new THREE.TextureLoader().load('plans/SLS/'+fid+'.png',t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.userData={keep:1};V3TEX[k]=t;if(V3.mode==='floor'&&V3.blk&&fid.startsWith(V3.blk+'F'))v3Build()},undefined,()=>{V3TEX[k]=false});
   return null}
 
+/* สถานะเครื่อง: run = ฟ้า (ทำงาน) · stby = เขียว (Standby) · fault = แดง (ชำรุด กระพริบ)
+   ข้อมูลจริง: ระบบไม่ Active → stby · Alarm เปิด → fault · โหมดตัวอย่าง: สุ่มคงที่ ตึกละ 2 ตัว (1 Standby + 1 ชำรุด) ทั้ง CDU และ FCU */
+const ST_C={run:'#3B82F6',stby:'#22C55E',fault:'#EF4444'},ST_T={run:'ทำงาน',stby:'Standby',fault:'ชำรุด – ต้องแก้ไข'};
+const hstr=t=>{let h=2166136261;for(const c of String(t)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+function v3States(){const sm=sysSummary(),S={},I={};
+  D.systems.forEach(s=>{S[s.id]=V3.sample?'run':(sm[s.id]||{}).open?'fault':s.status!=='Active'?'stby':'run'});
+  if(V3.sample)SLS_BLK.forEach(b=>{const cs=D.systems.filter(s=>s.blk===b.id);if(cs.length){const h=hstr(b.id);S[cs[h%cs.length].id]='fault';if(cs.length>1)S[cs[(h+1)%cs.length].id]='stby'}});
+  D.idus.forEach(i=>{I[i.id]=S[i.sys]==='run'?'run':'stby'});
+  if(V3.sample)SLS_BLK.forEach(b=>{const fs=D.idus.filter(i=>{const s=sysById(i.sys);return s&&s.blk===b.id&&S[i.sys]==='run'});if(fs.length>1){const h=hstr(b.id+'f'),a=h%fs.length,c=(a+1+(h>>>8)%(fs.length-1))%fs.length;I[fs[a].id]='fault';I[fs[c].id]='stby'}});
+  return{S,I}}
 function v3Init(el){const V=V3;V.el=el;
   if(!V.r){try{V.r=new THREE.WebGLRenderer({antialias:true,alpha:true});V.r.setPixelRatio(Math.min(devicePixelRatio||1,2));V.r.outputEncoding=THREE.sRGBEncoding}catch(e){return false}
     V.scene=new THREE.Scene();V.cam=new THREE.PerspectiveCamera(36,1,.1,800);V.rc=new THREE.Raycaster();
@@ -692,20 +702,25 @@ function v3Click(e){const u=v3Ray(e);
 function v3Enter(blk){V3.mode='floor';V3.blk=blk;V3.fl='all';ST.sel=null;ST.iduSel=null;const B=BLK[blk];Object.assign(V3,{th:.72,ph:.98,rad:B.t==='carpark'?44:34,tx:0,tz:0,ty:B.f.length*(B.t==='carpark'?1.3:2.1)-1});render()}
 function v3Campus(){V3.mode='campus';V3.blk=null;ST.iduSel=null;Object.assign(V3,{th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2});render()}
 function v3Dispose(){const V=V3;if(!V.g)return;V.scene.remove(V.g);V.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map&&!(m.map.userData&&m.map.userData.keep))m.map.dispose();m.dispose()})}});V.g=null}
-function v3Build(){const V=V3;v3Dispose();const g=new THREE.Group();V.g=g;V.pick=[];V.fans=[];V.walkers=[];V.flows=[];
+function v3Build(){const V=V3;v3Dispose();const g=new THREE.Group();V.g=g;V.pick=[];V.fans=[];V.walkers=[];V.flows=[];V.blink=[];V.air=null;V.st=v3States();
   if(V.mode==='floor'&&BLK[V.blk])v3BuildFloor(g,BLK[V.blk]);else v3BuildCampus(g);V.scene.add(g)}
+function stMat(st,sel){const c=new THREE.Color(ST_C[st]),m=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:sel?.6:.12,roughness:.5});if(st==='fault')V3.blink.push(m);return m}
 const sysOfFloor=(blk,fl)=>D.systems.filter(s=>s.blk===blk&&floorsOf(s).includes(fl));
 /* ODU (บนหลังคา) — n โมดูล + พัดลมหมุนตามภาระ */
+/* พัดลมระบายความร้อน: ตะแกรงวงแหวนดำ + ใบพัดสีอ่อน 4 ใบ (หมุนเมื่อทำงาน) */
+function fanModel(r,C){const g=new THREE.Group(),rot=new THREE.Group(),dk=new THREE.MeshStandardMaterial({color:C('#0B0F17'),roughness:.6}),bl=new THREE.MeshStandardMaterial({color:C('#E5E7EB'),roughness:.4,metalness:.3});
+  const well=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.03,24),dk);well.position.y=.016;g.add(well);
+  const guard=new THREE.Mesh(new THREE.TorusGeometry(r*1.02,r*.09,6,28),new THREE.MeshStandardMaterial({color:C('#9CA3AF'),metalness:.5,roughness:.4}));guard.rotation.x=Math.PI/2;guard.position.y=.04;g.add(guard);
+  for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(r*.92,.012,r*.32),bl);b.position.x=r*.46;const h=new THREE.Group();h.rotation.y=i*Math.PI/2;b.rotation.x=.35;h.add(b);rot.add(h)}
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*.18,r*.18,.03,12),bl);rot.add(hub);rot.position.y=.04;g.add(rot);return{g,rot}}
 function oduModel(s,C,L){const col=sysColor(s),isSel=ST.sel===s.id,x=sysSummary()[s.id]||{},grp=new THREE.Group();
   const n=Math.max(1,Math.min(6,+s.mods||1)),MW=.5,MD=.38,MH=.44,gap=.05,tw=n*MW+(n-1)*gap;
-  const body=new THREE.MeshStandardMaterial({color:C(L?'#F8FAFC':'#E5E7EB'),roughness:.45,metalness:.2}),band=new THREE.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:isSel?.6:.25,roughness:.4});
+  const body=new THREE.MeshStandardMaterial({color:C('#374151'),roughness:.4,metalness:.35}),band=V3.st.S[s.id]==='fault'?stMat('fault',isSel):new THREE.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:isSel?.6:.25,roughness:.4});
   const base=new THREE.Mesh(new THREE.BoxGeometry(tw+.16,.05,MD+.16),new THREE.MeshStandardMaterial({color:C('#64748B')}));base.position.y=.025;grp.add(base);
   for(let k=0;k<n;k++){const px=-tw/2+MW/2+k*(MW+gap);
     const m=new THREE.Mesh(new THREE.BoxGeometry(MW,MH,MD),body);m.position.set(px,.05+MH/2,0);m.userData={sys:s.id};grp.add(m);V3.pick.push(m);
     const bd=new THREE.Mesh(new THREE.BoxGeometry(MW+.01,.07,MD+.01),band);bd.position.set(px,.05+MH*.78,0);bd.userData={sys:s.id};grp.add(bd);V3.pick.push(bd);
-    const ring=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.03,20),new THREE.MeshStandardMaterial({color:C('#334155')}));ring.position.set(px,.05+MH+.015,0);grp.add(ring);
-    const fan=new THREE.Group();for(let bl=0;bl<3;bl++){const f=new THREE.Mesh(new THREE.BoxGeometry(.2,.012,.05),new THREE.MeshStandardMaterial({color:C('#CBD5E1')}));f.rotation.y=bl*Math.PI/1.5;fan.add(f)}
-    fan.position.set(px,.05+MH+.035,0);grp.add(fan);V3.fans.push({o:fan,spd:s.status==='Active'&&(x.lastPlr||0)>0?.08+.25*(x.lastPlr||0):0})}
+    const fan=fanModel(.21,C);fan.g.position.set(px,.05+MH,0);grp.add(fan.g);V3.fans.push({o:fan.rot,spd:V3.st.S[s.id]==='run'?.12+.22*(x.lastPlr||0):0})}
   if(isSel){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(tw+.24,MH+.25,MD+.24)),new THREE.LineBasicMaterial({color:0xF97316}));e.position.y=.05+MH/2;grp.add(e)}
   return grp}
 function oduLabel(s){const x=sysSummary()[s.id]||{},col=sysColor(s),t=ST.colorBy==='load'?fmt((x.plr||0)*100,0)+'%':ST.colorBy==='alarm'?(x.open?'🚨'+x.open:'OK'):'COP '+fmt(x.cop,2);
@@ -752,15 +767,17 @@ function v3BuildCampus(g){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PAL
   const lanes=[];for(let z=mnZ-1.6;z<=mxZ+1.6;z+=.5){if([...Array(30)].every((_,k)=>free(mnX-1.5+k*(mxX-mnX+3)/29,z,.35)))lanes.push({a:[mnX-1.5,z],b:[mxX+1.5,z]})}
   for(let x=mnX-1.6;x<=mxX+1.6;x+=.5){if([...Array(30)].every((_,k)=>free(x,mnZ-1.5+k*(mxZ-mnZ+3)/29,.35)))lanes.push({a:[x,mnZ-1.5],b:[x,mxZ+1.5]})}
   const use=[];lanes.forEach(l=>{if(!use.some(u=>Math.abs(u.a[0]-l.a[0])<2.2&&Math.abs(u.a[1]-l.a[1])<2.2&&(u.a[0]===u.b[0])===(l.a[0]===l.b[0])))use.push(l)});
-  const pc=['#2563EB','#DC2626','#F59E0B','#10B981','#7C3AED','#EC4899','#0EA5E9','#F97316'],headM=new THREE.MeshStandardMaterial({color:C('#F1C9A5')}),bodyG=new THREE.CylinderGeometry(.07,.09,.34,8),headG=new THREE.SphereGeometry(.075,10,8),legG=new THREE.BoxGeometry(.11,.18,.08),legM=new THREE.MeshStandardMaterial({color:C('#1F2937')});
+  const pc=['#2563EB','#DC2626','#F59E0B','#10B981','#7C3AED','#EC4899','#0EA5E9','#F97316'],headM=new THREE.MeshStandardMaterial({color:C('#F1C9A5')}),bodyG=new THREE.BoxGeometry(.17,.22,.1),headG=new THREE.SphereGeometry(.065,12,10),legG=new THREE.CylinderGeometry(.03,.026,.24,6),armG=new THREE.CylinderGeometry(.026,.022,.19,6),handG=new THREE.SphereGeometry(.024,8,6),legM=new THREE.MeshStandardMaterial({color:C('#1F2937')}),hairG=new THREE.SphereGeometry(.068,10,6,0,Math.PI*2,0,Math.PI/2),hairM=['#1F1410','#3B2A1E','#111827'].map(c=>new THREE.MeshStandardMaterial({color:C(c)}));
   for(let i=0;i<Math.min(46,use.length*4);i++){const l=use[i%use.length],p=new THREE.Group(),bm=new THREE.MeshStandardMaterial({color:C(pc[i%pc.length]),roughness:.6});
-    const lg=new THREE.Mesh(legG,legM);lg.position.y=.09;p.add(lg);const bd=new THREE.Mesh(bodyG,bm);bd.position.y=.35;p.add(bd);const hd=new THREE.Mesh(headG,headM);hd.position.y=.6;p.add(hd);
-    const off=(rnd()-.5)*.5;g.add(p);V.walkers.push({o:p,l,t:rnd(),sp:(.012+rnd()*.018)/Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])*6,dir:rnd()<.5?1:-1,off,ph:rnd()*6})}}
+    const limb=(geo,m,x,y)=>{const j=new THREE.Group();j.position.set(x,y,0);const k=new THREE.Mesh(geo,m);k.position.y=-geo.parameters.height/2;j.add(k);p.add(j);return j};
+    const legs=[limb(legG,legM,-.04,.24),limb(legG,legM,.04,.24)],arms=[limb(armG,bm,-.112,.44),limb(armG,bm,.112,.44)];arms.forEach(a=>{const hn=new THREE.Mesh(handG,headM);hn.position.y=-.21;a.add(hn)});arms.forEach(a=>{a.children[0].material=bm});
+    const bd=new THREE.Mesh(bodyG,bm);bd.position.y=.34;p.add(bd);const hd=new THREE.Mesh(headG,headM);hd.position.y=.54;p.add(hd);const hr=new THREE.Mesh(hairG,hairM[i%3]);hr.position.set(0,.565,-.01);p.add(hr);
+    const off=(rnd()-.5)*.5;g.add(p);V.walkers.push({legs,arms,o:p,l,t:rnd(),sp:(.012+rnd()*.018)/Math.hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])*6,dir:rnd()<.5?1:-1,off,ph:rnd()*6})}}
 
 /* ════════ โหมดผังชั้น: ชั้นแยกลอย + ผังพื้น + CDU / FCU / ท่อ ════════ */
 function v3BuildFloor(g,B){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PAL(),car=B.t==='carpark',GAP=car?2.6:4.2,S=12/900,W=900*S;
   const fls=B.f.map(x=>x[0]).filter(f=>V.fl==='all'||V.fl===f),allSys=D.systems.filter(s=>s.blk===B.id);
-  const slabM=new THREE.MeshStandardMaterial({color:C(P.frame),roughness:.7}),roomM=new THREE.LineBasicMaterial({color:C(P.room)});
+  const airSrc=[],slabM=new THREE.MeshStandardMaterial({color:C(P.frame),roughness:.7}),roomM=new THREE.LineBasicMaterial({color:C(P.room)});
   fls.forEach(fl=>{const i=B.f.findIndex(x=>x[0]===fl),y=(V.fl==='all'?i:0)*GAP,fid=B.id+'F'+fl,Lf=SLS_L[fid],Dd=(Lf?Lf.svgH:860)*S;
     const fr=new THREE.Mesh(new THREE.BoxGeometry(W+.5,.24,Dd+.5),slabM);fr.position.set(0,y,0);g.add(fr);
     const tx=planTex(fid),pm=new THREE.MeshBasicMaterial({color:C(tx?'#FFFFFF':P.slab),map:tx||null});const pl=new THREE.Mesh(new THREE.PlaneGeometry(W,Dd),pm);pl.rotation.x=-Math.PI/2;pl.position.set(0,y+.125,0);g.add(pl);
@@ -773,33 +790,40 @@ function v3BuildFloor(g,B){const V=V3,L=isLight(),C=c=>new THREE.Color(c),P=V3PA
       if(V.labels){const sp=txtSprite(r.n.replace(/^[A-Z]\d-/,''),'#fff','rgba(15,23,42,.82)',1.25,.31,50);sp.position.set(r.x+r.w/2,y+.42,r.z+r.d/2);g.add(sp)}});
     if(pts.length){const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.add(new THREE.LineSegments(lg,roomM))}
     // CDU ข้างชั้น + FCU ในห้อง + ท่อ
-    ss.forEach((s,k)=>{const pc=PIPE_C[allSys.indexOf(s)%PIPE_C.length],sel=ST.sel===s.id,col=sysColor(s),x=sysSummary()[s.id]||{};
+    ss.forEach((s,k)=>{const pc=PIPE_C[allSys.indexOf(s)%PIPE_C.length],sel=ST.sel===s.id,stS=V.st.S[s.id],col=ST_C[stS],x=sysSummary()[s.id]||{};
       const cx=W/2+1.25+k*1.45,cz=-Dd/2+1.2+(k%2)*.2,cg=new THREE.Group();cg.position.set(cx,y+.12,cz);
-      const body=new THREE.MeshStandardMaterial({color:C('#CBD5E1'),roughness:.45,metalness:.15}),front=new THREE.MeshStandardMaterial({map:grilleTex(),roughness:.5}),bandM=new THREE.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:sel?.7:.35});
+      const body=new THREE.MeshStandardMaterial({color:C('#374151'),roughness:.4,metalness:.35}),front=new THREE.MeshStandardMaterial({map:grilleTex(),roughness:.5}),bandM=stMat(stS,sel);
       const cab=new THREE.Mesh(new THREE.BoxGeometry(.95,1.75,.72),[body,body,body,body,front,body]);cab.position.y=.875;cab.rotation.y=-Math.PI/2;cab.userData={sys:s.id};cg.add(cab);V.pick.push(cab);
-      const bd=new THREE.Mesh(new THREE.BoxGeometry(.97,.09,.74),bandM);bd.position.y=1.55;bd.rotation.y=-Math.PI/2;bd.userData={sys:s.id};cg.add(bd);V.pick.push(bd);
-      const fan=new THREE.Group();for(let bl=0;bl<3;bl++){const f=new THREE.Mesh(new THREE.BoxGeometry(.5,.015,.09),new THREE.MeshStandardMaterial({color:C('#94A3B8')}));f.rotation.y=bl*Math.PI/1.5;fan.add(f)}fan.position.y=1.78;cg.add(fan);V.fans.push({o:fan,spd:s.status==='Active'&&(x.lastPlr||0)>0?.1+.3*(x.lastPlr||0):0});
+      const bd=new THREE.Mesh(new THREE.BoxGeometry(.97,.09,.74),bandM);bd.position.y=1.55;bd.scale.y=1.6;bd.rotation.y=-Math.PI/2;bd.userData={sys:s.id};cg.add(bd);V.pick.push(bd);
+      [-.2,.2].forEach(dz=>{const fan=fanModel(.2,C);fan.g.position.set(0,1.75,dz);cg.add(fan.g);V.fans.push({o:fan.rot,spd:stS==='run'?.14+.25*(x.lastPlr||0):0})});const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),bandM);lamp.position.set(-.37,1.3,0);cg.add(lamp);
       if(sel){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.15,1.95,.92)),new THREE.LineBasicMaterial({color:0xF97316}));e.position.y=.9;cg.add(e)}
       g.add(cg);
-      if(V.labels){const sp=txtSprite('CDU '+s.id.replace('VRF-',''),'#fff','rgba(15,23,42,.88)',1.9,.47,54);sp.position.set(cx,y+2.35,cz);g.add(sp);const st=oduLabel(s);st.position.set(cx,y+2.85,cz);st.scale.set(1.3,.33,1);g.add(st)}
+      if(V.labels){const sp=txtSprite('CDU '+s.id.replace('VRF-',''),'#fff','rgba(15,23,42,.88)',1.9,.47,54);sp.position.set(cx,y+2.35,cz);g.add(sp);const st=txtSprite(ST_T[stS]+' · COP '+fmt(x.cop,2),'#fff',stS==='fault'?'rgba(185,28,28,.92)':stS==='stby'?'rgba(21,128,61,.92)':'rgba(29,78,216,.92)',2.2,.4,46);st.position.set(cx,y+2.85,cz);g.add(st)}
       // FCU: จัดเป็นตารางในห้องตามจำนวน
       const mine=idus.filter(u=>u.sys===s.id),byZ={};mine.forEach(u=>(byZ[u.zone]=byZ[u.zone]||[]).push(u));const fcu=[];let spare=0;
       Object.entries(byZ).forEach(([z,us])=>{const r=rooms.find(q=>q.n===z),n=us.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
         us.forEach((u,j)=>{let px,pz;if(r){px=r.x+r.w*((j%cols)+.5)/cols;pz=r.z+r.d*(Math.floor(j/cols)+.5)/rows}else{px=-W/2+1+(spare%8)*1.2;pz=Dd/2-1-Math.floor(spare/8)*1.1;spare++}fcu.push({u,px,pz})})});
-      const yP=y+1.32,hz=-Dd/2+.35+k*.22,pipeM=new THREE.MeshStandardMaterial({color:C(pc),emissive:C(pc),emissiveIntensity:sel?.45:.18,roughness:.4});
-      const seg=(a,b)=>{const d=new THREE.Vector3().subVectors(b,a),len=d.length();if(len<.01)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,len,6),pipeM);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.userData={sys:s.id};g.add(m)};
-      const v=(a,b,c)=>new THREE.Vector3(a,b,c),p0=v(cx,y+1.75,cz),p1=v(cx,yP,cz),p2=v(cx,yP,hz);seg(p0,p1);seg(p1,p2);
-      if(fcu.length){const xMin=Math.min(...fcu.map(f=>f.px));seg(p2,v(Math.min(xMin,cx),yP,hz))}
-      const fM=new THREE.MeshStandardMaterial({color:C('#FFFFFF'),roughness:.4}),gM=new THREE.MeshStandardMaterial({color:C('#94A3B8')}),coneM=new THREE.MeshBasicMaterial({color:C(pc),transparent:true,opacity:sel?.28:.16,depthWrite:false,side:THREE.DoubleSide});
+      // ท่อน้ำยาคู่ (Gas หุ้มฉนวน ใหญ่ + Liquid เล็ก) สีดำ: CDU → ท่อเมน → Refnet header → แยกเข้า FCU แต่ละตัว
+      const yP=y+1.36+k*.12,gasM=new THREE.MeshStandardMaterial({color:C(sel?'#F97316':'#111827'),roughness:.7}),liqM=new THREE.MeshStandardMaterial({color:C(sel?'#FDBA74':'#4B5563'),roughness:.4,metalness:.5}),O=.075;
+      const tube=(a,b,r,m,o)=>{const A=a.clone().add(o),B=b.clone().add(o),d=new THREE.Vector3().subVectors(B,A),len=d.length();if(len<.01)return;const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,6),m);t.position.copy(A).addScaledVector(d,.5);t.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());t.userData={sys:s.id};g.add(t)};
+      const o0=new THREE.Vector3(0,0,0),o1=new THREE.Vector3(O,0,O),seg=(a,b,sc)=>{sc=sc||1;tube(a,b,.05*sc,gasM,o0);tube(a,b,.028*sc,liqM,o1)};
+      const v=(a,b,c)=>new THREE.Vector3(a,b,c),p0=v(cx,y+1.2,cz),p1=v(cx,yP,cz);
+      const hx=fcu.length?fcu.reduce((a,f)=>a+f.px,0)/fcu.length:cx-2,hzz=fcu.length?fcu.reduce((a,f)=>a+f.pz,0)/fcu.length:cz,H=v(hx,yP,hzz),p2=v(hx,yP,cz);
+      seg(p0,p1,1.3);seg(p1,p2,1.3);seg(p2,H,1.3);
+      const hdr=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.3),new THREE.MeshStandardMaterial({color:C('#1F2937'),roughness:.5,metalness:.3}));hdr.position.copy(H).add(v(O/2,0,O/2));hdr.userData={sys:s.id};g.add(hdr);
+      const fM=new THREE.MeshStandardMaterial({color:C('#FFFFFF'),roughness:.4}),gM=new THREE.MeshStandardMaterial({color:C('#94A3B8')});const fMs={run:stMat('run'),stby:stMat('stby'),fault:stMat('fault')};
       fcu.forEach(({u,px,pz})=>{const isS=ST.iduSel===u.id,fg=new THREE.Group();fg.position.set(px,y+1.16,pz);
-        const bx=new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.62),fM);bx.userData={idu:u.id};fg.add(bx);V.pick.push(bx);
-        const gr=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.4),gM);gr.position.y=-.075;fg.add(gr);
-        const cone=new THREE.Mesh(new THREE.ConeGeometry(.55,.95,20,1,true),coneM);cone.position.y=-.55;fg.add(cone);
+        const stI=V.st.I[u.id],bx=new THREE.Mesh(new THREE.BoxGeometry(.62,.14,.62),fMs[stI]);bx.userData={idu:u.id};fg.add(bx);V.pick.push(bx);
+        const gr=new THREE.Mesh(new THREE.BoxGeometry(.4,.02,.4),gM);gr.position.y=-.1;fg.add(gr);
+        const pn=new THREE.Mesh(new THREE.BoxGeometry(.66,.03,.66),fM);pn.position.y=-.085;fg.add(pn);if(stI==='run')airSrc.push([px,y+1.08,pz]);
         if(isS){const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.8,.3,.8)),new THREE.LineBasicMaterial({color:0xF97316}));fg.add(e)}
-        g.add(fg);const a=v(px,yP,hz),b=v(px,yP,pz),c=v(px,y+1.23,pz);seg(a,b);seg(b,c);
-        if(s.status==='Active'&&(x.lastPlr||0)>0)V.flows.push({path:[p0,p1,p2,a,b,c],col:pc,sp:.25+.6*(x.lastPlr||0)})});
+        g.add(fg);const a=v(hx,yP,pz),b=v(px,yP,pz),c=v(px,y+1.23,pz);seg(H,a,.8);seg(a,b,.8);seg(b,c,.8);
+        if(stS==='run')V.flows.push({path:[p0,p1,p2,H,a,b,c],col:'#38BDF8',sp:.25+.6*(x.lastPlr||0)})});
     });
     if(!ss.length&&!car&&V.labels){const sp=txtSprite('ยังไม่มีระบบ VRF ชั้นนี้ — สร้างได้ที่หลังบ้าน','#fff','rgba(100,116,139,.9)',5.6,.62,40);sp.position.set(0,y+1.2,0);g.add(sp)}});
+  // ลมเย็นออก 4 ทิศ เฉพาะ FCU ที่ทำงาน (สีฟ้า)
+  if(airSrc.length){const K=4,src=airSrc.slice(0,220),n=src.length*4*K,im=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.04,.08),new THREE.MeshBasicMaterial({color:new THREE.Color('#0EA5E9'),transparent:true,opacity:.9,depthWrite:false}),n);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);g.add(im);V.air={im,src,K}}
   // จุดไหลของน้ำยาในท่อ (ไม่เกิน 260 จุด)
   const dotG=new THREE.SphereGeometry(.055,8,6),dm={};V.flows=V.flows.slice(0,130).map((f,i)=>{const lens=f.path.slice(1).map((p,j)=>p.distanceTo(f.path[j])),tot=lens.reduce((a,b)=>a+b,0);
     const dots=[0,.5].map(o=>{const m=new THREE.Mesh(dotG,dm[f.col]=dm[f.col]||new THREE.MeshBasicMaterial({color:new THREE.Color(f.col).offsetHSL(0,0,.25)}));g.add(m);return{m,o}});return Object.assign(f,{lens,tot,dots,t:(i*.137)%1})})}
@@ -808,8 +832,12 @@ function v3Loop(){const V=V3;V.raf=requestAnimationFrame(v3Loop);if(!V.el||!docu
   const w=V.el.clientWidth,h=V.el.clientHeight;if(V._w!==w||V._h!==h){V._w=w;V._h=h;V.r.setSize(w,h,false);V.cam.aspect=w/h;V.cam.updateProjectionMatrix()}
   const now=performance.now(),dt=Math.min(.05,(now-(V.t0||now))/1000);V.t0=now;
   V.fans.forEach(f=>{f.o.rotation.y+=f.spd});
+  if(V.blink.length){const k=Math.sin(now/180)>0;V.blink.forEach(m=>{m.emissiveIntensity=k?1.1:.05;m.color.set(k?'#EF4444':'#7F1D1D')})}
+  if(V.air){const{im,src,K}=V.air,M=V3._m||(V3._m=new THREE.Matrix4()),Q=V3._q||(V3._q=new THREE.Quaternion()),P=V3._p||(V3._p=new THREE.Vector3()),Sc=V3._s||(V3._s=new THREE.Vector3()),Y=V3._y||(V3._y=new THREE.Vector3(0,1,0));let i=0;
+    src.forEach(([x,y,z],si)=>{for(let d=0;d<4;d++){const a=d*Math.PI/2,dx=Math.cos(a),dz=Math.sin(a);Q.setFromAxisAngle(Y,-a);for(let k=0;k<K;k++){const t=((now/1400)+k/K+si*.137)%1;
+      P.set(x+dx*(.36+t*.75),y-t*t*.45,z+dz*(.36+t*.75));const sc=1-t*.6;Sc.set(1+t*1.2,sc,sc);M.compose(P,Q,Sc);im.setMatrixAt(i++,M)}}});im.instanceMatrix.needsUpdate=true}
   V.walkers.forEach(p=>{p.t+=p.sp*p.dir*dt*10;if(p.t>1){p.t=1;p.dir=-1}else if(p.t<0){p.t=0;p.dir=1}const a=p.l.a,b=p.l.b,hor=a[1]===b[1];
-    const x=a[0]+(b[0]-a[0])*p.t+(hor?0:p.off),z=a[1]+(b[1]-a[1])*p.t+(hor?p.off:0);p.ph+=dt*9;p.o.position.set(x,.26+Math.abs(Math.sin(p.ph))*.03,z);p.o.rotation.y=Math.atan2((b[0]-a[0])*p.dir,(b[1]-a[1])*p.dir)});
+    const x=a[0]+(b[0]-a[0])*p.t+(hor?0:p.off),z=a[1]+(b[1]-a[1])*p.t+(hor?p.off:0);p.ph+=dt*7;const sw=Math.sin(p.ph)*.6;p.legs[0].rotation.x=sw;p.legs[1].rotation.x=-sw;p.arms[0].rotation.x=-sw*.8;p.arms[1].rotation.x=sw*.8;p.o.position.set(x,.26+Math.abs(Math.cos(p.ph))*.015,z);p.o.rotation.y=Math.atan2((b[0]-a[0])*p.dir,(b[1]-a[1])*p.dir)});
   V.flows.forEach(f=>{f.t=(f.t+dt*f.sp*1.2/Math.max(4,f.tot)*4)%1;f.dots.forEach(d=>d.m.position.copy(v3Path(f,(f.t+d.o)%1)))});
   const rp=V.rad*Math.sin(V.ph);V.cam.position.set(V.tx+rp*Math.sin(V.th),V.ty+V.rad*Math.cos(V.ph),V.tz+rp*Math.cos(V.th));V.cam.lookAt(V.tx,V.ty,V.tz);V.r.render(V.scene,V.cam)}
 V3.applyBg=()=>{if(V3.r){Object.keys(V3TEX).filter(k=>k.startsWith('fac-')).forEach(k=>{V3TEX[k].dispose();delete V3TEX[k]});v3Build()}};
@@ -819,13 +847,13 @@ function v3Side(){const el=$('#v3side');if(!el)return;const sm=sysSummary(),fm=V
   const list=pool.slice().sort((a,b)=>(sm[b.id].open-sm[a.id].open)||((sm[a.id].cop||0)-(sm[b.id].cop||0)));
   const s=ST.sel?sysById(ST.sel):null,x=s?sm[s.id]:null,iu=ST.iduSel?D.idus.find(i=>i.id===ST.iduSel):null;
   el.innerHTML=(iu?`<div class="card"><div class="card-t"><span>🌀 FCU ${esc(iu.name)} <small class="mono">${esc(iu.id)}</small></span><button class="btn btn-ghost btn-ic" id="v3xi">✕</button></div>
-    ${[['ห้อง / โซน',esc(iu.zone)],['ชั้น',esc(iu.floor)],['ประเภท',esc(iu.type)],['ความจุ',fmt(iu.cap,1)+' kW'],['อุณหภูมิตั้ง',esc(iu.sp)+' °C'],['ต่อกับ CDU',esc(iu.sys)]].map(r=>`<div class="metric-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}
+    ${[['สถานะ',`<span class="badge" style="--bc:${ST_C[V3.st.I[iu.id]]}">${ST_T[V3.st.I[iu.id]]}</span>`],['ห้อง / โซน',esc(iu.zone)],['ชั้น',esc(iu.floor)],['ประเภท',esc(iu.type)],['ความจุ',fmt(iu.cap,1)+' kW'],['อุณหภูมิตั้ง',esc(iu.sp)+' °C'],['ต่อกับ CDU',esc(iu.sys)]].map(r=>`<div class="metric-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}
     ${can('e')?`<div style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="v3ei">✏ แก้ไข FCU</button></div>`:''}</div>`:'')+
     (s?`<div class="card"><div class="card-t"><span>❄ ${esc(s.name)} <small class="mono">${esc(s.id)}</small></span><button class="btn btn-ghost btn-ic" id="v3x">✕</button></div>
     <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
       <div class="kpi" style="--kc:${CLS_HEX[x.cls]}"><div class="kpi-l">COP</div><div class="kpi-v">${fmt(x.cop,2)}</div><div class="kpi-s">พิกัด ${fmt(s.cop,2)} · ${x.cop&&s.cop?fmt((x.cop/s.cop-1)*100,0)+'%':'–'}</div></div>
       <div class="kpi" style="--kc:var(--vrf)"><div class="kpi-l">kW/TR</div><div class="kpi-v">${fmt(x.kwtr,2)}</div><div class="kpi-s">EER ${fmt(x.eer,1)}</div></div></div>
-    ${[['รุ่น / ความจุ',esc(s.model)+' · '+fmt(s.cap,1)+' kW ('+s.hp+' HP)'],['ชั้นที่จ่าย',esc(s.blk)+' · ชั้น '+esc(s.floors)],['FCU ที่ต่อ',D.idus.filter(i=>i.sys===s.id).length+' ตัว · '+fmt(D.idus.filter(i=>i.sys===s.id).reduce((a,i)=>a+(+i.cap||0),0),1)+' kW'],['Part-load เฉลี่ย / สูงสุด',fmt((x.plr||0)*100,0)+'% / '+fmt((x.plrMax||0)*100,0)+'%'],['Connection ratio',fmt(x.conn,0)+'%'],['พลังงาน ('+(PERS.find(p=>p[0]===ST.per)||[])[1]+')',fmtInt(x.kwh)+' kWh · '+fmtInt(x.cost)+' ฿'],['Alarm เปิดอยู่',x.open?'<span class="bad">'+x.open+'</span>':'0'],['สถานะ',`<span class="badge" style="--bc:${STAT_C[s.status]}">${esc(s.status)}</span>`]].map(r=>`<div class="metric-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}
+    ${[['รุ่น / ความจุ',esc(s.model)+' · '+fmt(s.cap,1)+' kW ('+s.hp+' HP)'],['ชั้นที่จ่าย',esc(s.blk)+' · ชั้น '+esc(s.floors)],['FCU ที่ต่อ',D.idus.filter(i=>i.sys===s.id).length+' ตัว · '+fmt(D.idus.filter(i=>i.sys===s.id).reduce((a,i)=>a+(+i.cap||0),0),1)+' kW'],['Part-load เฉลี่ย / สูงสุด',fmt((x.plr||0)*100,0)+'% / '+fmt((x.plrMax||0)*100,0)+'%'],['Connection ratio',fmt(x.conn,0)+'%'],['พลังงาน ('+(PERS.find(p=>p[0]===ST.per)||[])[1]+')',fmtInt(x.kwh)+' kWh · '+fmtInt(x.cost)+' ฿'],['Alarm เปิดอยู่',x.open?'<span class="bad">'+x.open+'</span>':'0'],['สถานะ',`<span class="badge" style="--bc:${STAT_C[s.status]}">${esc(s.status)}</span>`],['สถานะเครื่อง (3D)',`<span class="badge" style="--bc:${ST_C[V3.st.S[s.id]]}">${ST_T[V3.st.S[s.id]]}</span>`]].map(r=>`<div class="metric-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" id="v3d-open">📋 รายละเอียดเครื่อง</button>${fm?'':`<button class="btn btn-ghost btn-sm" id="v3d-fl">🏢 ดูผังชั้น</button>`}${can('e')?`<button class="btn btn-ghost btn-sm" id="v3d-mv">🏗 ย้ายตำแหน่ง ODU</button>`:''}</div></div>`:
     `<div class="alert a-info">${fm?'คลิก <b>CDU</b> (ตู้ข้างชั้น) หรือ <b>FCU</b> ในห้อง เพื่อดูข้อมูล · สีท่อแยกตามระบบ · จุดวิ่ง = น้ำยากำลังไหล':'คลิก <b>อาคาร</b> เพื่อดูผังชั้น + ระบบท่อ VRF · คลิก <b>ODU บนหลังคา</b> เพื่อดูประสิทธิภาพ'} · ลากเพื่อหมุน · Shift/คลิกขวา ลากเพื่อเลื่อน · scroll ซูม</div>`)+
     `<div class="card" style="padding:12px"><div class="card-t" style="margin-bottom:8px"><span>${fm?'ระบบ VRF อาคาร '+esc(V3.blk):'ระบบ VRF ทั้งหมด'} <small>${pool.length} ระบบ</small></span></div><div style="display:flex;flex-direction:column;gap:6px">${list.map(q=>{const y=sm[q.id];return`<div class="sys-card ${ST.sel===q.id?'sel':''}" data-s="${esc(q.id)}"><span class="sys-dot" style="background:${sysColor(q)}"></span><div style="min-width:0"><div class="nm">${esc(q.name)}${y.open?` <span class="badge b-orange">🚨${y.open}</span>`:''}</div><div class="sb">${esc(q.model)} · ${fmt(q.cap,0)} kW · FCU ${D.idus.filter(i=>i.sys===q.id).length}</div></div><div class="vv" style="color:${CLS_HEX[y.cls]}">${fmt(y.cop,2)}<small>COP</small></div></div>`}).join('')||'<div class="muted" style="font-size:12px">ยังไม่มีระบบ — สร้างจากผังพื้นได้ที่หลังบ้าน › ทะเบียน ODU / IDU</div>'}</div></div>`;
@@ -841,10 +869,10 @@ VIEWS.v3d=root=>{if(!window.THREE){root.innerHTML='<div class="alert a-danger"><
   root.innerHTML=head(fm?'◆ 3D VRF · อาคาร '+B.id:'◆ 3D VRF · Summer LaSalle',fm?`ผังชั้น ${B.f.length} ชั้น · CDU ข้างแต่ละชั้น · FCU ในห้อง · สีท่อแยกตามระบบ · จุดวิ่ง = น้ำยากำลังไหล (ตามภาระล่าสุด)`:'ผังแคมปัสจาก 3D-iFM SLS · แถบสีใต้แต่ละชั้น = สถานะระบบ VRF ที่จ่ายชั้นนั้น · ODU บนหลังคา · คลิกอาคารเพื่อดูผังชั้น',perSeg())+
   `<div class="v3d-wrap"><div class="v3d" id="v3d"><div class="v3d-tb">${fm?`<button class="btn btn-primary btn-sm" id="v3back">← ผังแคมปัส</button><div class="seg">${['all'].concat(B.f.map(x=>x[0])).map(f=>`<button data-fl="${f}" class="${V3.fl===f?'on':''}">${f==='all'?'ทุกชั้น':'ชั้น '+esc(f)}</button>`).join('')}</div>`:''}
     <div class="seg">${[['cop','สีตาม COP'],['load','Part-load'],['alarm','Alarm']].map(m=>`<button data-cb="${m[0]}" class="${ST.colorBy===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>
-    <button class="btn btn-ghost btn-sm" id="v3lab" style="background:var(--bg2)">${V3.labels?'🏷 ซ่อนป้าย':'🏷 แสดงป้าย'}</button><button class="btn btn-ghost btn-sm" id="v3rst" style="background:var(--bg2)">⟲ มุมมองเริ่มต้น</button>
+    <button class="btn btn-ghost btn-sm" id="v3lab" style="background:var(--bg2)">${V3.labels?'🏷 ซ่อนป้าย':'🏷 แสดงป้าย'}</button><button class="btn btn-ghost btn-sm" id="v3smp" style="background:var(--bg2)">${V3.sample?'🎲 สถานะตัวอย่าง: เปิด':'🎲 สถานะตัวอย่าง: ปิด'}</button><button class="btn btn-ghost btn-sm" id="v3rst" style="background:var(--bg2)">⟲ มุมมองเริ่มต้น</button>
     ${fm?`<select class="fc" id="v3blk" style="width:auto;padding:4px 8px">${SLS_BLK.map(b=>`<option value="${b.id}" ${b.id===B.id?'selected':''}>อาคาร ${b.id}</option>`).join('')}</select>`:`<span class="chip" style="--cc:var(--green)">● ${cnt('green')}</span><span class="chip" style="--cc:var(--yellow)">● ${cnt('yellow')}</span><span class="chip" style="--cc:var(--red)">● ${cnt('red')}</span>`}</div>
     <div id="v3dTip" hidden></div>
-    <div class="v3d-leg">${ST.colorBy==='load'?`<span><i style="background:#3B82F6"></i>ต่ำกว่า ${S().plrLo}%</span><span><i style="background:#22C55E"></i>ปกติ</span><span><i style="background:#EF4444"></i>เกิน ${S().plrHi}%</span>`:ST.colorBy==='alarm'?`<span><i style="background:#22C55E"></i>ไม่มี Alarm</span><span><i style="background:#F97316"></i>มี Alarm เปิด</span>`:`<span><i style="background:#22C55E"></i>COP ≥ ${S().copGood}</span><span><i style="background:#EAB308"></i>${S().copWarn}–${S().copGood}</span><span><i style="background:#EF4444"></i>&lt; ${S().copWarn}</span>`}<span><i style="background:#A855F7"></i>ซ่อมบำรุง</span><span><i style="background:#22D3EE"></i>ที่เลือก</span>${fm?`<span><i style="background:#2563EB"></i><i style="background:#DC2626;margin-left:-2px"></i>ท่อแต่ละระบบ</span>`:''}</div>
+    <div class="v3d-leg">${ST.colorBy==='load'?`<span><i style="background:#3B82F6"></i>ต่ำกว่า ${S().plrLo}%</span><span><i style="background:#22C55E"></i>ปกติ</span><span><i style="background:#EF4444"></i>เกิน ${S().plrHi}%</span>`:ST.colorBy==='alarm'?`<span><i style="background:#22C55E"></i>ไม่มี Alarm</span><span><i style="background:#F97316"></i>มี Alarm เปิด</span>`:`<span><i style="background:#22C55E"></i>COP ≥ ${S().copGood}</span><span><i style="background:#EAB308"></i>${S().copWarn}–${S().copGood}</span><span><i style="background:#EF4444"></i>&lt; ${S().copWarn}</span>`}<span><i style="background:#A855F7"></i>ซ่อมบำรุง</span><span><i style="background:#22D3EE"></i>ที่เลือก</span>${fm?`<span style="margin-left:8px"><b>เครื่อง:</b></span><span><i style="background:#3B82F6"></i>ทำงาน</span><span><i style="background:#22C55E"></i>Standby</span><span><i style="background:#EF4444"></i>ชำรุด (กระพริบ)</span>`:`<span><i style="background:#EF4444"></i>ODU กระพริบ = ชำรุด</span>`}</div>
     <div class="v3d-help">${esc(perText())}</div></div><div class="side-panel" id="v3side"></div></div>`;
   bindPer(root);
   if(!v3Init($('#v3d'))){$('#v3d').innerHTML='<div class="ml-loading">เบราว์เซอร์นี้ไม่รองรับ WebGL</div>';return}
@@ -852,6 +880,7 @@ VIEWS.v3d=root=>{if(!window.THREE){root.innerHTML='<div class="alert a-danger"><
   $$('[data-fl]',root).forEach(b=>b.onclick=()=>{V3.fl=b.dataset.fl;Object.assign(V3,V3.fl==='all'?{ty:B.f.length*(B.t==='carpark'?1.3:2.1)-1,rad:B.t==='carpark'?44:34}:{ty:.6,rad:21});render()});
   const bk=$('#v3back');if(bk)bk.onclick=v3Campus;const bs=$('#v3blk');if(bs)bs.onchange=()=>v3Enter(bs.value);
   $('#v3lab').onclick=()=>{V3.labels=!V3.labels;$('#v3lab').textContent=V3.labels?'🏷 ซ่อนป้าย':'🏷 แสดงป้าย';v3Build()};
+  $('#v3smp').onclick=()=>{V3.sample=!V3.sample;render()};
   $('#v3rst').onclick=()=>{if(fm)v3Enter(B.id);else Object.assign(V3,{th:.72,ph:.95,rad:62,tx:-3,tz:-6,ty:2})};
   v3Build();v3Side();V3.stop();V3._w=0;v3Loop()};
 
