@@ -300,9 +300,9 @@ pre.code{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
 if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.innerHTML=''}}  // กัน clickjacking (meta ใส่ frame-ancestors ไม่ได้)
 
 /* ▼▼ ตั้งค่าหลัง Deploy Apps Script (Web App URL ที่ลงท้าย /exec) — ใส่แล้วโหมดสาธิตจะถูกปิดอัตโนมัติ ▼▼ */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyXuCYnSwe0UXrMH40JsM95FJEnQXSrDibFGWpyjmudfQ238C9ep-nzRIFsizpQXiU6/exec';
+const GAS_URL = '';
 /* ▲▲ ─────────────────────────────────────────────────────────────── ▲▲ */
-const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.6.5',domain:'bhirajburi.co.th'};
+const APP={name:'PSD_eNGINNo 3D-VRF SLS',ver:'1.6.6',domain:'bhirajburi.co.th'};
 const P='psd_vrf_';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
@@ -679,11 +679,16 @@ let RM_TYPE=null;const roomType=n=>{if(!RM_TYPE){RM_TYPE={};Object.values(SLS_L)
 function roomSt(n){if(roomType(n)==='Public')return'common';const r=(D.rooms||{})[n];if(r)return r;if(D.roomSrc==='ifm'||!V3.sample)return'occ';const h=hstr('rm'+n)%100;return h<62?'occ':h<88?'vac':'exp'}
 const ST_C={run:'#3B82F6',stby:'#22C55E',fault:'#EF4444'},ST_T={run:'ทำงาน',stby:'Standby',fault:'ชำรุด – ต้องแก้ไข'};
 const hstr=t=>{let h=2166136261;for(const c of String(t)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
-function v3States(){const sm=sysSummary(),S={},I={};
-  D.systems.forEach(s=>{S[s.id]=V3.sample?'run':(sm[s.id]||{}).open?'fault':s.status!=='Active'?'stby':'run'});
-  if(V3.sample)SLS_BLK.forEach(b=>{const cs=D.systems.filter(s=>s.blk===b.id);if(cs.length){const h=hstr(b.id);S[cs[h%cs.length].id]='fault';if(cs.length>1)S[cs[(h+1)%cs.length].id]='stby'}});
-  D.idus.forEach(i=>{I[i.id]=S[i.sys]==='run'&&['occ','common'].includes(roomSt(i.zone))?'run':'stby'});
-  if(V3.sample)SLS_BLK.forEach(b=>{const fs=D.idus.filter(i=>{const s=sysById(i.sys);return s&&s.blk===b.id&&S[i.sys]==='run'});if(fs.length>1){const h=hstr(b.id+'f'),a=h%fs.length,c=(a+1+(h>>>8)%(fs.length-1))%fs.length;I[fs[a].id]='fault';I[fs[c].id]='stby'}});
+/* สถานะเครื่อง (เรียงตามเหตุผลหน้างาน):
+   FCU ทำงาน = ห้องมีผู้เช่า/ส่วนกลาง และ CDU ไม่ชำรุด/ไม่หยุด · CDU ทำงาน = มี FCU ของมันทำงานอย่างน้อย 1 ตัว · ไม่มี = Standby
+   ชำรุด = Alarm เปิดอยู่ (หรือสถานะ Fault) · โหมดตัวอย่าง: เพิ่มเฉพาะ "ชำรุด" ตึกละ 1 CDU (เลือกตัวที่ไม่จ่ายห้องที่มีผู้เช่าก่อน) + 1 FCU */
+function v3States(){const sm=sysSummary(),S={},I={},base={},occ=z=>['occ','common'].includes(roomSt(z));
+  D.systems.forEach(s=>{base[s.id]=(sm[s.id]||{}).open||s.status==='Fault'?'fault':['Maintenance','Standby','Offline'].includes(s.status)?'stby':'ok'});
+  if(V3.sample)SLS_BLK.forEach(b=>{const cs=D.systems.filter(s=>s.blk===b.id&&base[s.id]==='ok');if(!cs.length)return;
+    const idle=cs.filter(s=>!D.idus.some(i=>i.sys===s.id&&occ(i.zone))),pool=idle.length?idle:cs;base[pool[hstr(b.id)%pool.length].id]='fault'});
+  D.idus.forEach(i=>{I[i.id]=base[i.sys]==='ok'&&occ(i.zone)?'run':'stby'});
+  D.systems.forEach(s=>{S[s.id]=base[s.id]==='fault'?'fault':base[s.id]==='stby'?'stby':D.idus.some(i=>i.sys===s.id&&I[i.id]==='run')?'run':'stby'});
+  if(V3.sample)SLS_BLK.forEach(b=>{const fs=D.idus.filter(i=>I[i.id]==='run'&&(sysById(i.sys)||{}).blk===b.id);if(fs.length>1)I[fs[hstr(b.id+'f')%fs.length].id]='fault'});
   return{S,I}}
 const V3Z=[['all','ทั้งหมด'],['A','อาคาร A'],['B','อาคาร B'],['C','อาคาร C'],['P1','P1'],['P2','P2']];
 const v3InZone=b=>{const z=V3.zone||'all';return z==='all'||(z.length===1?b.c===z:b.id===z)};
@@ -997,10 +1002,10 @@ function v3Mini(B){const cv=$('#v3mc');if(!cv)return;const M=V3.mini||(V3.mini={
   const st=V3.st||v3States(),pick=[];M.pick=pick;
   bs.forEach(b=>{const car=b.t==='carpark',fh=car?.45:.8,me=b.id===B.id;b.f.forEach(([fl],i)=>{
       const bad=me&&(sysOfFloor(b.id,fl).some(s=>st.S[s.id]==='fault')||D.idus.some(u=>String(u.floor)===fl&&st.I[u.id]==='fault'&&(sysById(u.sys)||{}).blk===b.id));
-      const col=!me?(L?'#F8FAFC':'#E2E8F0'):bad?'#EF4444':(V3.fl===fl?'#22C55E':'#3B82F6'),op=me?.95:.3;
+      const col=!me?(L?'#E2E8F0':'#CBD5E1'):bad?'#EF4444':(V3.fl===fl?'#22C55E':'#3B82F6'),op=me?.95:.5;
       const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,fh*.82,b.d),new THREE.MeshStandardMaterial({color:C(col),transparent:op<1,opacity:op,emissive:C(me&&(bad||V3.fl===fl)?col:'#000'),emissiveIntensity:.35}));
       m.position.set(b.x,fh*i+fh*.41,b.z);m.userData={blk:b.id,fl};sc.add(m);pick.push(m);
-      const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:me?0x1E3A8A:0x94A3B8,transparent:true,opacity:.6}));e.position.copy(m.position);sc.add(e)})});
+      const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:me?0x1E3A8A:0x334155,transparent:true,opacity:me?.7:.95}));e.position.copy(m.position);sc.add(e)})});
   M.c=[cx,cz];M.R0=ext*1.2+6;M.cam=M.cam||new THREE.PerspectiveCamera(32,250/210,.1,300);
   const draw=()=>{const R=M.R0*M.zf,rp=R*Math.sin(M.ph);M.cam.position.set(M.c[0]+rp*Math.sin(M.th),R*Math.cos(M.ph)+1,M.c[1]+rp*Math.cos(M.th));M.cam.lookAt(M.c[0],1,M.c[1]);M.r.render(M.sc,M.cam);
     const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(M.r.domElement,0,0,cv.width,cv.height)};M.draw=draw;draw();
